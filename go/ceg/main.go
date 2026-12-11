@@ -86,4 +86,7 @@ var modules = []module{
 	{"N1", "Verifiable Evidence Engine", "available", "ceg evidence"},
 	{"N6", "PQC Evidence Signing (classical)", "available", "ceg evidence keygen / ceg-sign"},
 	{"N2", "Crypto Investigation AI Eval", "available", "ceg eval"},
+	{"E2", "crypto-intel-mcp (MCP server)", "available", "npx crypto-intel-mcp"},
+	{"H5", "Blockchain Investigation MCP", "available", "npx crypto-investigation-mcp"},
+	{"E3", "n8n-nodes-crypto-intel", "available", "n8n community node"},
 }
