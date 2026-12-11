@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "crypto-investigation": {
+      "command": "npx",
+      "args": ["-y", "crypto-investigation-mcp", "--cases-dir", "/path/to/cases", "--key", "/path/to/analyst.json", "--audit", "/path/to/audit.jsonl"],
+      "env": { "CEG_INTEL_PROVIDERS": "mock", "CEG_INTEL_BUDGET": "1000" }
+    }
+  }
+}
