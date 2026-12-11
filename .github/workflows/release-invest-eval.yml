@@ -1,0 +1,109 @@
+# Publishes N2 (crypto-invest-eval) to npm (library + n8n node) and crates.io.
+# Trusted publishing (OIDC): no long-lived tokens. Configure each package's trusted publisher
+# (repository Jest-Test-Team/web3.0-sec, workflow release-invest-eval.yml, environment "release")
+# on npmjs.com and crates.io before the first real run. Go is released by pushing the tag
+# go/invest-eval/vX.Y.Z (and go/invest-eval/anthropic/vX.Y.Z).
+name: release-invest-eval
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (pack and verify only)"
+        type: boolean
+        default: true
+  push:
+    tags: ["invest-eval-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout cannot fetch SHA-256 repositories (actions/checkout#1843), so check out by hand.
+      - name: checkout (sha256)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "${{ github.server_url }}/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: cargo test -p crypto-invest-eval --all-features
+      - run: node tools/vendor-wasm-host.ts --check
+      - run: pnpm --filter crypto-invest-eval --filter n8n-nodes-crypto-invest-eval test
+      - run: pnpm --filter n8n-nodes-crypto-invest-eval lint
+
+  npm:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing + provenance
+    strategy:
+      matrix:
+        package: [packages/invest-eval, packages/n8n-nodes-crypto-invest-eval]
+    steps:
+      - name: checkout (sha256)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "${{ github.server_url }}/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@^11.5.1 # trusted publishing needs npm >= 11.5.1
+      - run: pnpm install --frozen-lockfile
+      - name: check publish metadata
+        working-directory: ${{ matrix.package }}
+        run: |
+          node -e '
+            const p = require("./package.json");
+            if (Object.keys(p.dependencies ?? {}).length) throw new Error("runtime dependencies are not allowed");
+            if (p.scripts?.preinstall || p.scripts?.install || p.scripts?.postinstall) throw new Error("install scripts are not allowed");
+          '
+      - name: publish
+        working-directory: ${{ matrix.package }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm publish --dry-run --provenance --access public
+          else
+            npm publish --provenance --access public
+          fi
+
+  crate:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # crates.io trusted publishing
+    steps:
+      - name: checkout (sha256)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "${{ github.server_url }}/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - name: dry run
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: cargo publish --dry-run -p ceg-jcs -p crypto-invest-eval
+      - uses: rust-lang/crates-io-auth-action@v1
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        id: auth
+      - name: publish
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish -p ceg-jcs -p crypto-invest-eval
