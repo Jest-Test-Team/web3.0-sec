@@ -137,7 +137,8 @@ fn run(cli: Cli) -> Result<bool, String> {
         }
         Cmd::Verify { trust, context, file, sig, min, require_alg } => {
             let data = fs::read(&file).map_err(|x| x.to_string())?;
-            let sigs: Vec<Signature> = serde_json::from_slice(&fs::read(&sig).map_err(|x| x.to_string())?).map_err(|x| x.to_string())?;
+            let sigs: Vec<Signature> =
+                serde_json::from_slice(&fs::read(&sig).map_err(|x| x.to_string())?).map_err(|x| x.to_string())?;
             let r = trust_store(&trust)?.verify_set(&context, &data, &sigs, &policy(min, &require_alg)?);
             println!("{}", serde_json::to_string_pretty(&r).unwrap());
             return Ok(r.ok);
@@ -150,14 +151,22 @@ fn run(cli: Cli) -> Result<bool, String> {
             println!("{} files signed by {} key(s)", sm.manifest.files.len(), sm.signatures.len());
         }
         Cmd::ManifestVerify { dir, manifest, trust, min, require_alg } => {
-            let sm: SignedManifest = serde_json::from_slice(&fs::read(&manifest).map_err(|x| x.to_string())?).map_err(|x| x.to_string())?;
+            let sm: SignedManifest =
+                serde_json::from_slice(&fs::read(&manifest).map_err(|x| x.to_string())?).map_err(|x| x.to_string())?;
             let report = sm.verify(&trust_store(&trust)?, &policy(min, &require_alg)?).map_err(e)?;
             let diff = sm.manifest.diff(&manifest::scan(&dir).map_err(e)?);
             let ok = report.ok && diff.is_clean();
-            println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": ok, "signatures": report, "files": diff})).unwrap());
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({"ok": ok, "signatures": report, "files": diff}))
+                    .unwrap()
+            );
             return Ok(ok);
         }
-        Cmd::Algorithms => println!("{}", serde_json::to_string_pretty(&Algorithm::ALL.iter().map(|a| a.info()).collect::<Vec<_>>()).unwrap()),
+        Cmd::Algorithms => println!(
+            "{}",
+            serde_json::to_string_pretty(&Algorithm::ALL.iter().map(|a| a.info()).collect::<Vec<_>>()).unwrap()
+        ),
     }
     Ok(true)
 }
@@ -167,7 +176,12 @@ fn write_private(path: &PathBuf, data: &[u8]) -> Result<(), String> {
     {
         use std::io::Write;
         use std::os::unix::fs::OpenOptionsExt;
-        let mut f = fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let mut f = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(path)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
         f.write_all(data).map_err(|e| e.to_string())
     }
     #[cfg(not(unix))]

@@ -1,0 +1,25 @@
+[package]
+name = "ceg-evidence"
+description = "Verifiable blockchain evidence bundles: Merkle-Patricia inclusion proofs, provenance, chain of custody, signatures and CASE/UCO export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["forensics", "evidence", "ethereum", "merkle-patricia", "case-uco"]
+categories = ["cryptography::cryptocurrencies", "encoding"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+ceg-types.workspace = true
+ceg-jcs = { path = "../ceg-jcs", version = "0.1.0" }
+ceg-signing = { path = "../crypto-signing", version = "0.1.0", default-features = false }
+sha3 = "0.12"
+sha2 = "0.11"
+hex = "0.4"
+
+[dev-dependencies]
+ureq = { version = "3", features = ["json"] }

@@ -49,27 +49,34 @@ struct VerifySet {
 }
 
 pub fn ops(r: Registry) -> Registry {
-    r.op("signing.algorithms", |_: Value| Ok::<_, AbiError>(Algorithm::ALL.iter().map(|a| a.info()).collect::<Vec<_>>()))
-        .op("signing.keygen", |i: Keygen| {
-            let seed: [u8; 32] = b64::decode(&i.seed)
-                .map_err(|e| err("invalid_input", e))?
-                .try_into()
-                .map_err(|_| err("invalid_input", "seed must be 32 bytes"))?;
-            Ok::<_, AbiError>(SigningKey::from_seed(i.alg, &seed).map_err(|e| err("key", e))?.to_key_file())
-        })
-        .op("signing.public_key", |k: KeyFile| {
-            k.verifying_key().map_err(|e| err("key", e))?;
-            Ok::<_, AbiError>(k.public_only())
-        })
-        .op("signing.sign", |i: Sign| {
-            let sk = i.key.signing_key().map_err(|e| err("key", e))?;
-            ceg_signing::sign(&sk, &i.context, &i.payload.bytes()?).map_err(|e| err("sign", e))
-        })
-        .op("signing.verify_set", |i: VerifySet| {
-            Ok::<_, AbiError>(i.trust.verify_set(&i.context, &i.payload.bytes()?, &i.signatures, &i.policy.unwrap_or_default()))
-        })
-        .op("jcs.canonicalize", |v: Value| ceg_jcs::to_string(&v).map_err(|e| err("invalid_input", e)))
-        .op("hash.sha256", |p: Payload| Ok::<_, AbiError>(ceg_signing::sha256_hex(&p.bytes()?)))
+    r.op("signing.algorithms", |_: Value| {
+        Ok::<_, AbiError>(Algorithm::ALL.iter().map(|a| a.info()).collect::<Vec<_>>())
+    })
+    .op("signing.keygen", |i: Keygen| {
+        let seed: [u8; 32] = b64::decode(&i.seed)
+            .map_err(|e| err("invalid_input", e))?
+            .try_into()
+            .map_err(|_| err("invalid_input", "seed must be 32 bytes"))?;
+        Ok::<_, AbiError>(SigningKey::from_seed(i.alg, &seed).map_err(|e| err("key", e))?.to_key_file())
+    })
+    .op("signing.public_key", |k: KeyFile| {
+        k.verifying_key().map_err(|e| err("key", e))?;
+        Ok::<_, AbiError>(k.public_only())
+    })
+    .op("signing.sign", |i: Sign| {
+        let sk = i.key.signing_key().map_err(|e| err("key", e))?;
+        ceg_signing::sign(&sk, &i.context, &i.payload.bytes()?).map_err(|e| err("sign", e))
+    })
+    .op("signing.verify_set", |i: VerifySet| {
+        Ok::<_, AbiError>(i.trust.verify_set(
+            &i.context,
+            &i.payload.bytes()?,
+            &i.signatures,
+            &i.policy.unwrap_or_default(),
+        ))
+    })
+    .op("jcs.canonicalize", |v: Value| ceg_jcs::to_string(&v).map_err(|e| err("invalid_input", e)))
+    .op("hash.sha256", |p: Payload| Ok::<_, AbiError>(ceg_signing::sha256_hex(&p.bytes()?)))
 }
 
 #[cfg(test)]
@@ -88,11 +95,18 @@ mod tests {
         let pubk = call("signing.public_key", key.clone())["ok"].clone();
         assert!(pubk.get("secret").is_none());
         let payload = json!({"json": {"b": 2, "a": 1}});
-        let sig = call("signing.sign", json!({"key": key, "context": "evidence-bundle", "payload": payload}))["ok"].clone();
+        let sig =
+            call("signing.sign", json!({"key": key, "context": "evidence-bundle", "payload": payload}))["ok"].clone();
         let trust = json!({"keys": {pubk["kid"].as_str().unwrap(): {"key": pubk, "name": "t"}}});
-        let ok = call("signing.verify_set", json!({"trust": trust, "context": "evidence-bundle", "payload": {"json": {"a": 1, "b": 2}}, "signatures": [sig]}));
+        let ok = call(
+            "signing.verify_set",
+            json!({"trust": trust, "context": "evidence-bundle", "payload": {"json": {"a": 1, "b": 2}}, "signatures": [sig]}),
+        );
         assert_eq!(ok["ok"]["ok"], true);
-        let bad = call("signing.verify_set", json!({"trust": trust, "context": "file-manifest", "payload": payload, "signatures": [sig]}));
+        let bad = call(
+            "signing.verify_set",
+            json!({"trust": trust, "context": "file-manifest", "payload": payload, "signatures": [sig]}),
+        );
         assert_eq!(bad["ok"]["ok"], false);
     }
 
