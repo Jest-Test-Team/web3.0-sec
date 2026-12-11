@@ -266,3 +266,10 @@ func (e *Engine) TrieVerify(ctx context.Context, root, key string, proof []strin
 	var out *string
 	return out, e.m.Call(ctx, "evidence.trie_verify", map[string]any{"root": root, "key": key, "proof": proof}, &out)
 }
+
+// Keygen creates a ceg-signing key from a 32-byte base64url seed taken from a CSPRNG
+// (alg: "ed25519" or "ecdsa-p256-sha256").
+func (e *Engine) Keygen(ctx context.Context, alg, seedB64URL string) (KeyFile, error) {
+	var k KeyFile
+	return k, e.m.Call(ctx, "signing.keygen", map[string]string{"alg": alg, "seed": seedB64URL}, &k)
+}
