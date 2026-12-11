@@ -90,4 +90,21 @@ fn anvil_block_roots_and_proofs() {
     let proof2: Vec<Vec<u8>> =
         p2["accountProof"].as_array().unwrap().iter().map(|n| eth::hex_bytes(n.as_str().unwrap()).unwrap()).collect();
     assert_eq!(trie::verify_proof(&h.state_root, &keccak256(&eth::hex_bytes(none).unwrap()), &proof2).unwrap(), None);
+
+    if std::env::var("CEG_CAPTURE").as_deref() == Ok("1") {
+        let raw: Vec<String> = txs.iter().map(|t| eth::to_hex(t)).collect();
+        let fixture = json!({
+            "source": "anvil (local devnet, chain id 31337); captured by tests/anvil.rs with CEG_CAPTURE=1",
+            "chain_id": 31337,
+            "block": block,
+            "raw_txs": raw,
+            "receipts": rpc("eth_getBlockReceipts", json!([block["hash"]])),
+            "tx_hashes": block["transactions"],
+            "account_proof": p,
+            "absent_account_proof": p2,
+        });
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/anvil-block.json");
+        std::fs::create_dir_all(std::path::Path::new(path).parent().unwrap()).unwrap();
+        std::fs::write(path, serde_json::to_string_pretty(&fixture).unwrap()).unwrap();
+    }
 }
