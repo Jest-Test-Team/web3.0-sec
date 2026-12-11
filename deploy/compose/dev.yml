@@ -1,0 +1,38 @@
+# Local test infrastructure for integration tests. Start: make infra-up
+name: ceg-dev
+services:
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:latest
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--chain-id", "31337", "--block-time", "1", "--steps-tracing"]
+    ports: ["8545:8545"]
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://127.0.0.1:8545"]
+      interval: 2s
+      retries: 30
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ceg
+      POSTGRES_PASSWORD: ceg-dev-only
+      POSTGRES_DB: ceg
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ceg"]
+      interval: 2s
+      retries: 30
+
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    ports: ["8474:8474", "18545:18545", "18080:18080", "18081:18081"]
+
+  softhsm:
+    build: ./softhsm
+    volumes: ["softhsm-tokens:/var/lib/softhsm/tokens"]
+
+  swtpm:
+    build: ./swtpm
+    ports: ["2321:2321", "2322:2322"]
+
+volumes:
+  softhsm-tokens:
