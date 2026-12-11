@@ -17,10 +17,10 @@ if [[ "${CEG_WASM_NATIVE:-}" == "1" ]]; then
   FEATURE="$feature" bash -c "${build/rustup target add wasm32-unknown-unknown >\/dev\/null 2>&1/}"
   src="target/wasm32-unknown-unknown/wasm/ceg_wasm.wasm"
 else
-  docker run --rm -e FEATURE="$feature" -e CARGO_TARGET_DIR=/src/target/repro \
+  docker run --rm --platform linux/amd64 -e FEATURE="$feature" -e CARGO_TARGET_DIR=/src/target/repro-amd64 \
     -v "$PWD":/src -v ceg-cargo-registry:/usr/local/cargo/registry -w /src \
-    "$image" bash -c "$build && chown -R $(id -u):$(id -g) /src/target/repro"
-  src="target/repro/wasm32-unknown-unknown/wasm/ceg_wasm.wasm"
+    "$image" bash -c "$build && chown -R $(id -u):$(id -g) /src/target/repro-amd64"
+  src="target/repro-amd64/wasm32-unknown-unknown/wasm/ceg_wasm.wasm"
 fi
 for dest in "$@"; do
   mkdir -p "$(dirname "$dest")"
