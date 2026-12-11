@@ -29,6 +29,24 @@
         "string",
         "null"
       ]
+    },
+    "credit_cost": {
+      "description": "API credits charged for this request, when the provider meters usage.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
+    },
+    "credit_remaining": {
+      "description": "Credits remaining after this request, when the provider reports it.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint64",
+      "minimum": 0
     }
   },
   "required": [

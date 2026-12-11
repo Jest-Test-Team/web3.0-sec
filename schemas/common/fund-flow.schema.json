@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FundFlow",
+  "description": "Fund flows around an address.",
+  "type": "object",
+  "properties": {
+    "subject": {
+      "$ref": "#/$defs/Address"
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FlowEdge"
+      },
+      "default": []
+    },
+    "provenance": {
+      "$ref": "#/$defs/SourceProvenance"
+    }
+  },
+  "required": [
+    "subject",
+    "provenance"
+  ],
+  "$defs": {
+    "Address": {
+      "description": "A chain-qualified address.",
+      "type": "object",
+      "properties": {
+        "chain": {
+          "$ref": "#/$defs/Chain"
+        },
+        "address": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "chain",
+        "address"
+      ]
+    },
+    "Chain": {
+      "description": "Supported chain families and networks. `Other` keeps the model open for new chains.",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "ethereum",
+            "bitcoin",
+            "tron",
+            "polygon",
+            "arbitrum",
+            "optimism",
+            "base",
+            "bsc",
+            "solana"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "FlowEdge": {
+      "description": "One value transfer in a fund-flow graph. Amounts are decimal strings to avoid float loss.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "asset": {
+          "description": "Asset symbol or contract address; `native` for the chain's native coin.",
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "tx_hash": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timestamp": {
+          "description": "Unix seconds.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "hop": {
+          "description": "Hop distance from the subject (1 = direct counterparty).",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "asset",
+        "amount",
+        "hop"
+      ]
+    },
+    "SourceProvenance": {
+      "description": "Where a piece of data came from and how it was obtained (provenance).",
+      "type": "object",
+      "properties": {
+        "provider": {
+          "description": "Provider identifier, e.g. `mock`, `ethereum-rpc`, `bcs`.",
+          "type": "string"
+        },
+        "method": {
+          "description": "Endpoint or method used, e.g. `eth_getTransactionReceipt`.",
+          "type": "string"
+        },
+        "request_id": {
+          "description": "Provider request ID, when the provider returns one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "retrieved_at": {
+          "description": "RFC 3339 time the data was retrieved.",
+          "type": "string"
+        },
+        "response_sha256": {
+          "description": "SHA-256 (hex) of the raw response body, when available.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "credit_cost": {
+          "description": "API credits charged for this request, when the provider meters usage.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "credit_remaining": {
+          "description": "Credits remaining after this request, when the provider reports it.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "provider",
+        "method",
+        "retrieved_at"
+      ]
+    }
+  }
+}

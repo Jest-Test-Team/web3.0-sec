@@ -33,6 +33,9 @@ func TestConformance(t *testing.T) {
 	roundTrip[RiskAssessment](t, "risk-assessment.json")
 	roundTrip[Decision](t, "decision.json")
 	roundTrip[Address](t, "address-other-chain.json")
+	roundTrip[FundFlow](t, "fund-flow.json")
+	roundTrip[SanctionsScreening](t, "sanctions-screening.json")
+	roundTrip[TxBehavior](t, "tx-behavior.json")
 }
 
 func TestRiskLevelFromScore(t *testing.T) {

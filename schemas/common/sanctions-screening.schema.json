@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SanctionsScreening",
+  "description": "Result of screening an address against sanctions lists.",
+  "type": "object",
+  "properties": {
+    "subject": {
+      "$ref": "#/$defs/Address"
+    },
+    "sanctioned": {
+      "type": "boolean"
+    },
+    "hits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SanctionsHit"
+      },
+      "default": []
+    },
+    "provenance": {
+      "$ref": "#/$defs/SourceProvenance"
+    }
+  },
+  "required": [
+    "subject",
+    "sanctioned",
+    "provenance"
+  ],
+  "$defs": {
+    "Address": {
+      "description": "A chain-qualified address.",
+      "type": "object",
+      "properties": {
+        "chain": {
+          "$ref": "#/$defs/Chain"
+        },
+        "address": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "chain",
+        "address"
+      ]
+    },
+    "Chain": {
+      "description": "Supported chain families and networks. `Other` keeps the model open for new chains.",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "ethereum",
+            "bitcoin",
+            "tron",
+            "polygon",
+            "arbitrum",
+            "optimism",
+            "base",
+            "bsc",
+            "solana"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "SanctionsHit": {
+      "description": "One sanctions-list match.",
+      "type": "object",
+      "properties": {
+        "list": {
+          "description": "List identifier, e.g. `OFAC-SDN`.",
+          "type": "string"
+        },
+        "entry_id": {
+          "description": "Entry identifier within the list.",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "list_version": {
+          "description": "List publication or retrieval version, e.g. the SDN publish date.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "list",
+        "entry_id",
+        "name"
+      ]
+    },
+    "SourceProvenance": {
+      "description": "Where a piece of data came from and how it was obtained (provenance).",
+      "type": "object",
+      "properties": {
+        "provider": {
+          "description": "Provider identifier, e.g. `mock`, `ethereum-rpc`, `bcs`.",
+          "type": "string"
+        },
+        "method": {
+          "description": "Endpoint or method used, e.g. `eth_getTransactionReceipt`.",
+          "type": "string"
+        },
+        "request_id": {
+          "description": "Provider request ID, when the provider returns one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "retrieved_at": {
+          "description": "RFC 3339 time the data was retrieved.",
+          "type": "string"
+        },
+        "response_sha256": {
+          "description": "SHA-256 (hex) of the raw response body, when available.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "credit_cost": {
+          "description": "API credits charged for this request, when the provider meters usage.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "credit_remaining": {
+          "description": "Credits remaining after this request, when the provider reports it.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "provider",
+        "method",
+        "retrieved_at"
+      ]
+    }
+  }
+}
