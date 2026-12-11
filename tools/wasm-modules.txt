@@ -1,3 +1,4 @@
 # feature  destination...
 core go/wasmhost/testdata/core.wasm packages/wasm-host/test/core.wasm
 evidence go/evidence/evidence.wasm
+eval go/invest-eval/invest-eval.wasm

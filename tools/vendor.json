@@ -10,5 +10,10 @@
     "package": "packages/evidence",
     "host": true,
     "wasm": "go/evidence/evidence.wasm"
+  },
+  {
+    "package": "packages/invest-eval",
+    "host": true,
+    "wasm": "go/invest-eval/invest-eval.wasm"
   }
 ]

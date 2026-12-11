@@ -1,0 +1,69 @@
+{
+  "name": "crypto-invest-eval",
+  "version": "0.1.0",
+  "description": "Benchmark for AI agents that investigate blockchain activity: seeded ground-truth scenarios, a metered tool world, ten scoring dimensions (hallucination, attribution, fund conservation, prompt injection, tool authorization, ...) and HTML/JSON reports. Zero dependencies (Rust core as embedded WASM).",
+  "keywords": [
+    "ai-evaluation",
+    "llm-eval",
+    "benchmark",
+    "agents",
+    "blockchain",
+    "crypto",
+    "forensics",
+    "investigation",
+    "prompt-injection",
+    "mcp",
+    "chain-evidence-guard"
+  ],
+  "license": "Apache-2.0",
+  "author": "ChainEvidence Guard contributors",
+  "homepage": "https://github.com/Jest-Test-Team/web3.0-sec/tree/main/packages/invest-eval#readme",
+  "bugs": "https://github.com/Jest-Test-Team/web3.0-sec/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jest-Test-Team/web3.0-sec.git",
+    "directory": "packages/invest-eval"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "crypto-invest-eval-js": "./dist/bin/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/_generated/module.wasm.js.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "@anthropic-ai/sdk": ">=1.20.0"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepack": "pnpm run build"
+  }
+}

@@ -221,6 +221,7 @@ dependencies = [
  "ceg-signing",
  "ceg-types",
  "ceg-wasm-abi",
+ "crypto-invest-eval",
  "hex",
  "serde",
  "serde_json",
