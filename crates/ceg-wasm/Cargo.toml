@@ -15,9 +15,12 @@ crate-type = ["cdylib", "rlib"]
 [features]
 default = ["core"]
 core = []
+signing = ["core", "dep:ceg-signing", "dep:ceg-jcs"]
 
 [dependencies]
 ceg-wasm-abi = { path = "../ceg-wasm-abi" }
 ceg-types.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+ceg-signing = { path = "../crypto-signing", default-features = false, optional = true }
+ceg-jcs = { path = "../ceg-jcs", optional = true }

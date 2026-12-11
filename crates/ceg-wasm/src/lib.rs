@@ -6,6 +6,9 @@
 use ceg_types::{AbiError, RiskLevel};
 use ceg_wasm_abi::Registry;
 
+#[cfg(feature = "signing")]
+pub mod signing;
+
 /// Operations available in every module.
 pub fn core_ops(r: Registry) -> Registry {
     r.op("types.risk_level_from_score", |score: f64| Ok::<_, AbiError>(RiskLevel::from_score(score)))
@@ -15,6 +18,10 @@ pub fn core_ops(r: Registry) -> Registry {
 pub fn registry() -> Registry {
     #[allow(unused_mut)]
     let mut r = core_ops(Registry::new());
+    #[cfg(feature = "signing")]
+    {
+        r = signing::ops(r);
+    }
     r
 }
 
