@@ -22,5 +22,9 @@
     "dir": "nodes/CryptoInvestEval/_generated",
     "host": true,
     "wasm": "go/invest-eval/invest-eval.wasm"
+  },
+  {
+    "package": "packages/mcp-server",
+    "mcp": true
   }
 ]

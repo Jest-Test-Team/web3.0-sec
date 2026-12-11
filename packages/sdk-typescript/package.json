@@ -2,22 +2,52 @@
   "name": "crypto-intel-sdk",
   "version": "0.1.0",
   "description": "Vendor-neutral crypto intelligence SDK: address risk, labels, sanctions, fund flow and behaviour across providers, with an API Credit Guard for AI agents. Zero dependencies.",
-  "keywords": ["blockchain", "crypto", "aml", "kyt", "sanctions", "ofac", "intelligence", "risk", "ai-agent", "chain-evidence-guard"],
+  "keywords": [
+    "blockchain",
+    "crypto",
+    "aml",
+    "kyt",
+    "sanctions",
+    "ofac",
+    "intelligence",
+    "risk",
+    "ai-agent",
+    "chain-evidence-guard"
+  ],
   "license": "Apache-2.0",
   "author": "ChainEvidence Guard contributors",
   "homepage": "https://github.com/Jest-Test-Team/web3.0-sec/tree/main/packages/sdk-typescript#readme",
   "bugs": "https://github.com/Jest-Test-Team/web3.0-sec/issues",
-  "repository": { "type": "git", "url": "git+https://github.com/Jest-Test-Team/web3.0-sec.git", "directory": "packages/sdk-typescript" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jest-Test-Team/web3.0-sec.git",
+    "directory": "packages/sdk-typescript"
+  },
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    ".": {
+      "ceg-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
     "./package.json": "./package.json"
   },
-  "bin": { "crypto-intel": "./dist/bin/cli.js" },
-  "files": ["dist", "README.md", "LICENSE"],
+  "bin": {
+    "crypto-intel": "./dist/bin/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "sideEffects": false,
-  "publishConfig": { "access": "public", "provenance": true },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.test.json",

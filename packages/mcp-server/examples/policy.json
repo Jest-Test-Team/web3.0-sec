@@ -1,0 +1,12 @@
+{
+  "description": "Example: analysts get every read tool; fund flow is capped; the 'bot' principal may only screen sanctions.",
+  "default": { "allow": true, "principals": ["analyst", "stdio"] },
+  "tools": {
+    "intel_fund_flow": { "max_calls": 50 },
+    "intel_sanctions": { "principals": ["analyst", "stdio", "bot"] },
+    "intel_usage": { "principals": ["analyst", "stdio", "bot"] }
+  },
+  "max_queries": 300,
+  "chains": ["ethereum", "bitcoin", "tron", "polygon", "base", "arbitrum"],
+  "deny_addresses": []
+}

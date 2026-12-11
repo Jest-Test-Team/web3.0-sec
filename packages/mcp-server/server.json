@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "io.github.jest-test-team/crypto-intel-mcp",
+  "description": "Read-only blockchain intelligence: address risk, labels, sanctions, fund flow and behaviour, with authorization and budgets.",
+  "repository": { "url": "https://github.com/Jest-Test-Team/web3.0-sec", "source": "github", "subfolder": "packages/mcp-server" },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "crypto-intel-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "CEG_INTEL_PROVIDERS", "description": "Comma-separated providers: mock, ofac, bcs, evm, esplora, trongrid, ceghttp", "default": "mock" },
+        { "name": "CEG_INTEL_BUDGET", "description": "Provider credit budget per window (0 = unlimited)" },
+        { "name": "BCS_API_KEY", "description": "API key for the unofficial BCS provider", "isSecret": true }
+      ]
+    }
+  ]
+}

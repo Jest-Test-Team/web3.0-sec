@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "crypto-intel": {
+      "command": "npx",
+      "args": ["-y", "crypto-intel-mcp", "--audit", "-"],
+      "env": { "CEG_INTEL_PROVIDERS": "mock", "CEG_INTEL_BUDGET": "500" }
+    }
+  }
+}
