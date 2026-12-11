@@ -16,13 +16,11 @@ export class CegHttpProvider implements Provider {
   }
 
   private async get<T>(a: Address, op: string, o: CallOptions, query?: Record<string, number | undefined>): Promise<T> {
-    try {
-      const r = await request(this.http, "GET", `/v1/addresses/${encodeURIComponent(a.chain)}/${encodeURIComponent(a.address)}/${op}`, { query, requestId: o.requestId, signal: o.signal });
-      return decode<T>(r).data;
-    } catch (e) {
-      if (e instanceof ProviderError && e.status === 422) throw new UnsupportedError(e.message);
-      throw e;
-    }
+    const r = await request(this.http, "GET", `/v1/addresses/${encodeURIComponent(a.chain)}/${encodeURIComponent(a.address)}/${op}`, { query, requestId: o.requestId, signal: o.signal }).catch((e: unknown) => {
+      // 422 means the gateway cannot answer this op for this chain: surface it as unsupported.
+      return Promise.reject(e instanceof ProviderError && e.status === 422 ? new UnsupportedError(e.message) : e);
+    });
+    return decode<T>(r).data;
   }
 
   riskScore(a: Address, o: CallOptions): Promise<RiskAssessment> { return this.get(a, "risk", o); }

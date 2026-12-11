@@ -26,5 +26,10 @@
   {
     "package": "packages/mcp-server",
     "mcp": true
+  },
+  {
+    "package": "packages/n8n-nodes-crypto-intel",
+    "dir": "nodes/CryptoIntel/_generated",
+    "sdk": true
   }
 ]

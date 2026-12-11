@@ -5,10 +5,12 @@
 //   "types": true           -> src/_generated/types.ts (from packages/types/src/generated.ts)
 //   "files": {"dest": "src"} -> arbitrary text files (e.g. datasets) as TS string modules
 //   "mcp": true             -> <dir>/mcp-server.ts (from packages/mcp-core/src/server.ts)
+//   "sdk": true             -> <dir>/sdk/** (crypto-intel-sdk sources without the CLI and env setup,
+//                              with extensionless relative imports so CommonJS builds such as n8n work)
 //   "dir": "<path>"         -> output directory inside the package (default src/_generated)
 // `--check` fails if any vendored file is stale (used by CI).
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 
 interface Consumer {
   package: string;
@@ -18,7 +20,13 @@ interface Consumer {
   files?: Record<string, string>;
   dir?: string;
   mcp?: boolean;
+  sdk?: boolean;
 }
+
+function walk(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+}
+
 
 const check = process.argv.includes("--check");
 const consumers: Consumer[] = JSON.parse(readFileSync("tools/vendor.json", "utf8"));
@@ -44,6 +52,17 @@ for (const c of consumers) {
   }
   if (c.mcp) {
     put(join(gen, "mcp-server.ts"), `// GENERATED: vendored from packages/mcp-core/src/server.ts. Do not edit.\n${readFileSync("packages/mcp-core/src/server.ts", "utf8")}`);
+  }
+  if (c.sdk) {
+    const root = "packages/sdk-typescript/src";
+    for (const f of walk(root).filter((f) => f.endsWith(".ts")).sort()) {
+      const rel = relative(root, f);
+      if (rel.startsWith("bin") || rel === "setup.ts") continue;
+      let text = readFileSync(f, "utf8").replace(/(from\s+["'])(\.{1,2}\/[^"']+)\.ts(["'])/g, "$1$2$3");
+      text = text.replace(/^\/\* eslint-disable \*\/\n/m, "");
+      if (rel === "index.ts") text = text.split("\n").filter((l) => !l.includes("./setup")).join("\n");
+      put(join(gen, "sdk", rel), `// GENERATED: vendored from packages/sdk-typescript/src/${rel}. Do not edit.\n${text}`);
+    }
   }
   if (c.wasm) {
     const b64 = readFileSync(c.wasm).toString("base64");

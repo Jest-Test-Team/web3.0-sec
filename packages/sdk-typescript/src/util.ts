@@ -29,11 +29,14 @@ export function provenance(provider: string, method: string, requestId?: string,
 /** Base class: every operation unsupported unless overridden. */
 export abstract class BaseProvider {
   abstract readonly name: string;
-  async riskScore(_a: Address, _o: CallOptions): Promise<RiskAssessment> { throw new UnsupportedError(); }
-  async labels(_a: Address, _o: CallOptions): Promise<AddressLabels> { throw new UnsupportedError(); }
-  async sanctions(_a: Address, _o: CallOptions): Promise<SanctionsScreening> { throw new UnsupportedError(); }
-  async fundFlow(_a: Address, _q: FlowQuery, _o: CallOptions): Promise<FundFlow> { throw new UnsupportedError(); }
-  async behavior(_a: Address, _o: CallOptions): Promise<TxBehavior> { throw new UnsupportedError(); }
+  protected unsupported(op: string, a: Address, o: CallOptions): UnsupportedError {
+    return new UnsupportedError(`intel: ${this.name} does not support ${op} on ${a.chain}${o.requestId ? ` [request ${o.requestId}]` : ""}`);
+  }
+  async riskScore(a: Address, o: CallOptions): Promise<RiskAssessment> { throw this.unsupported("risk_score", a, o); }
+  async labels(a: Address, o: CallOptions): Promise<AddressLabels> { throw this.unsupported("labels", a, o); }
+  async sanctions(a: Address, o: CallOptions): Promise<SanctionsScreening> { throw this.unsupported("sanctions", a, o); }
+  async fundFlow(a: Address, q: FlowQuery, o: CallOptions): Promise<FundFlow> { throw this.unsupported(q.depth && q.depth > 1 ? `fund_flow (depth ${q.depth})` : "fund_flow", a, o); }
+  async behavior(a: Address, o: CallOptions): Promise<TxBehavior> { throw this.unsupported("behavior", a, o); }
 }
 
 /** Render raw / 10^dec as a decimal string without float rounding. */

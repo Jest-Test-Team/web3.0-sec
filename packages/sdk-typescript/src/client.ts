@@ -30,13 +30,14 @@ export class IntelClient {
     for (const p of this.providers) {
       if (!p.supports(op, a.chain)) continue;
       const key = [p.name, op, a.chain, a.address, extra].join("|");
-      try {
-        return await this.guard.run(op, key, () => call(p, a, opts));
-      } catch (e) {
-        last = e;
-        const retryable = e instanceof ProviderError && e.retryable;
-        if (!this.fallback || e instanceof BudgetExceededError || !retryable) throw e;
-      }
+      const r = await this.guard.run(op, key, () => call(p, a, opts)).then(
+        (value) => ({ ok: true as const, value }),
+        (error: unknown) => ({ ok: false as const, error }),
+      );
+      if (r.ok) return r.value;
+      last = r.error;
+      const retryable = r.error instanceof ProviderError && r.error.retryable;
+      if (!this.fallback || r.error instanceof BudgetExceededError || !retryable) break;
     }
     throw last;
   }

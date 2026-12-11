@@ -1,0 +1,22 @@
+{
+	"node": "n8n-nodes-crypto-intel.cryptoIntel",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": [
+		"Analytics",
+		"Data & Storage",
+		"Finance & Accounting"
+	],
+	"resources": {
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/Jest-Test-Team/web3.0-sec/tree/main/packages/n8n-nodes-crypto-intel#readme"
+			}
+		],
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/Jest-Test-Team/web3.0-sec/tree/main/packages/n8n-nodes-crypto-intel#credentials"
+			}
+		]
+	}
+}

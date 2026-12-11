@@ -40,12 +40,8 @@ export async function request(o: HttpOptions, method: string, path: string, init
   if (init.body !== undefined) headers["content-type"] = "application/json";
   if (init.requestId) headers["x-request-id"] = init.requestId;
   const signals = [AbortSignal.timeout(o.timeoutMs ?? 30_000), ...(init.signal ? [init.signal] : [])];
-  let res: Response;
-  try {
-    res = await (o.fetch ?? fetch)(url, { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body), signal: AbortSignal.any(signals) });
-  } catch (e) {
-    throw new ProviderError({ provider: o.provider, code: "transport_error", message: (e as Error).message, requestId: init.requestId });
-  }
+  const res = await (o.fetch ?? fetch)(url, { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body), signal: AbortSignal.any(signals) }).catch((e: unknown) => e as Error);
+  if (res instanceof Error) throw new ProviderError({ provider: o.provider, code: "transport_error", message: res.message, requestId: init.requestId });
   const buf = new Uint8Array(await res.arrayBuffer());
   if (buf.length > MAX_BODY) throw new ProviderError({ provider: o.provider, status: res.status, code: "response_too_large" });
   const text = new TextDecoder().decode(buf);
