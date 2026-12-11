@@ -1,0 +1,30 @@
+//! ChainEvidence Guard WebAssembly modules.
+//!
+//! Each shipped `.wasm` is this crate built with one product's feature (see `tools/build-wasm.sh`),
+//! which keeps each artifact small and lets every product reuse the same ABI.
+
+use ceg_types::{AbiError, RiskLevel};
+use ceg_wasm_abi::Registry;
+
+/// Operations available in every module.
+pub fn core_ops(r: Registry) -> Registry {
+    r.op("types.risk_level_from_score", |score: f64| Ok::<_, AbiError>(RiskLevel::from_score(score)))
+}
+
+/// The registry for this build's feature set.
+pub fn registry() -> Registry {
+    #[allow(unused_mut)]
+    let mut r = core_ops(Registry::new());
+    r
+}
+
+ceg_wasm_abi::export_abi!(crate::registry);
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn core_op() {
+        let out = super::registry().dispatch("types.risk_level_from_score", b"75");
+        assert_eq!(out, br#"{"ok":"high"}"#);
+    }
+}

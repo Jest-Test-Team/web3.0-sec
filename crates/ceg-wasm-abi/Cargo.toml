@@ -1,0 +1,17 @@
+[package]
+name = "ceg-wasm-abi"
+description = "JSON-in/JSON-out WebAssembly ABI shared by ChainEvidence Guard bindings (Go via wazero, Node via WebAssembly)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["wasm", "abi", "ffi", "json"]
+categories = ["wasm", "api-bindings"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+ceg-types.workspace = true

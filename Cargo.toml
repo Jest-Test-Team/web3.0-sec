@@ -7,7 +7,6 @@ version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/Jest-Test-Team/web3.0-sec"
-homepage = "https://github.com/Jest-Test-Team/web3.0-sec"
 authors = ["ChainEvidence Guard contributors"]
 rust-version = "1.85"
 
@@ -15,7 +14,6 @@ rust-version = "1.85"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 schemars = "1.2"
-thiserror = "2"
 ceg-types = { path = "crates/ceg-types", version = "0.1.0" }
 
 [profile.release]

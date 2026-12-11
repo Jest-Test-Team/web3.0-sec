@@ -12,6 +12,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceg-wasm"
+version = "0.1.0"
+dependencies = [
+ "ceg-types",
+ "ceg-wasm-abi",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ceg-wasm-abi"
+version = "0.1.0"
+dependencies = [
+ "ceg-types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "dyn-clone"
 version = "1.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
