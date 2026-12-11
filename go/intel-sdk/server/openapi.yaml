@@ -1,0 +1,120 @@
+openapi: 3.1.0
+info:
+  title: ChainEvidence Guard Intelligence API
+  version: 0.1.0
+  description: |
+    Vendor-neutral crypto intelligence API. The same contract is served by the mock server
+    (`intel-mock`, no API key needed) and by the ChainEvidence Guard intelligence gateway, which
+    fronts any configured provider with an API Credit Guard.
+  license: { name: Apache-2.0, identifier: Apache-2.0 }
+servers:
+  - url: http://localhost:8080
+security:
+  - {}
+  - apiKey: []
+  - bearer: []
+paths:
+  /v1/addresses/{chain}/{address}/risk:
+    get:
+      operationId: getRisk
+      summary: Address risk assessment
+      parameters: [{ $ref: "#/components/parameters/chain" }, { $ref: "#/components/parameters/address" }]
+      responses:
+        "200": { $ref: "#/components/responses/Risk" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/addresses/{chain}/{address}/labels:
+    get:
+      operationId: getLabels
+      summary: Address labels
+      parameters: [{ $ref: "#/components/parameters/chain" }, { $ref: "#/components/parameters/address" }]
+      responses:
+        "200": { $ref: "#/components/responses/Labels" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/addresses/{chain}/{address}/sanctions:
+    get:
+      operationId: getSanctions
+      summary: Sanctions screening
+      parameters: [{ $ref: "#/components/parameters/chain" }, { $ref: "#/components/parameters/address" }]
+      responses:
+        "200": { $ref: "#/components/responses/Sanctions" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/addresses/{chain}/{address}/fund-flow:
+    get:
+      operationId: getFundFlow
+      summary: Fund flows around an address
+      parameters:
+        - { $ref: "#/components/parameters/chain" }
+        - { $ref: "#/components/parameters/address" }
+        - { name: from_ts, in: query, schema: { type: integer, format: int64 } }
+        - { name: to_ts, in: query, schema: { type: integer, format: int64 } }
+        - { name: depth, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000 } }
+      responses:
+        "200": { $ref: "#/components/responses/FundFlow" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/addresses/{chain}/{address}/behavior:
+    get:
+      operationId: getBehavior
+      summary: Transaction behaviour patterns
+      parameters: [{ $ref: "#/components/parameters/chain" }, { $ref: "#/components/parameters/address" }]
+      responses:
+        "200": { $ref: "#/components/responses/Behavior" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/usage:
+    get:
+      operationId: getUsage
+      summary: API Credit Guard usage
+      responses:
+        "200":
+          description: Usage
+          content: { application/json: { schema: { type: object } } }
+  /healthz:
+    get:
+      operationId: health
+      security: [{}]
+      responses: { "200": { description: ok } }
+components:
+  securitySchemes:
+    apiKey: { type: apiKey, in: header, name: X-API-Key }
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    chain: { name: chain, in: path, required: true, schema: { type: string, examples: [ethereum, tron, bitcoin] } }
+    address: { name: address, in: path, required: true, schema: { type: string } }
+  schemas:
+    Meta:
+      type: object
+      required: [request_id]
+      properties:
+        request_id: { type: string }
+        credit_cost: { type: integer }
+        credit_remaining: { type: integer }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, enum: [bad_request, unauthorized, insufficient_credit, unsupported, upstream_error, rate_limited, internal_error] }
+            message: { type: string }
+            request_id: { type: string }
+  responses:
+    Error:
+      description: Error
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Risk:
+      description: Risk assessment (schema `risk-assessment.schema.json`)
+      content: { application/json: { schema: { type: object, properties: { data: { $ref: "https://github.com/Jest-Test-Team/web3.0-sec/raw/main/schemas/common/risk-assessment.schema.json" }, meta: { $ref: "#/components/schemas/Meta" } } } } }
+    Labels:
+      description: Labels (schema `address-labels.schema.json`)
+      content: { application/json: { schema: { type: object, properties: { data: { $ref: "https://github.com/Jest-Test-Team/web3.0-sec/raw/main/schemas/common/address-labels.schema.json" }, meta: { $ref: "#/components/schemas/Meta" } } } } }
+    Sanctions:
+      description: Sanctions screening (schema `sanctions-screening.schema.json`)
+      content: { application/json: { schema: { type: object, properties: { data: { $ref: "https://github.com/Jest-Test-Team/web3.0-sec/raw/main/schemas/common/sanctions-screening.schema.json" }, meta: { $ref: "#/components/schemas/Meta" } } } } }
+    FundFlow:
+      description: Fund flow (schema `fund-flow.schema.json`)
+      content: { application/json: { schema: { type: object, properties: { data: { $ref: "https://github.com/Jest-Test-Team/web3.0-sec/raw/main/schemas/common/fund-flow.schema.json" }, meta: { $ref: "#/components/schemas/Meta" } } } } }
+    Behavior:
+      description: Behaviour (schema `tx-behavior.schema.json`)
+      content: { application/json: { schema: { type: object, properties: { data: { $ref: "https://github.com/Jest-Test-Team/web3.0-sec/raw/main/schemas/common/tx-behavior.schema.json" }, meta: { $ref: "#/components/schemas/Meta" } } } } }

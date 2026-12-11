@@ -34,5 +34,12 @@ services:
     build: ./swtpm
     ports: ["2321:2321", "2322:2322"]
 
+  intel-mock:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/go-service.Dockerfile
+      args: { CMD: ./go/intel-sdk/cmd/intel-mock }
+    ports: ["18090:8080"]
+
 volumes:
   softhsm-tokens:
