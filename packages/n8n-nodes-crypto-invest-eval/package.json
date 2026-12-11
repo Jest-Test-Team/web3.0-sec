@@ -1,0 +1,69 @@
+{
+  "name": "n8n-nodes-crypto-invest-eval",
+  "version": "0.1.0",
+  "description": "n8n community node for crypto-invest-eval: benchmark AI agents on blockchain investigations with seeded ground truth, a metered tool world, ten-dimension scoring (hallucination, attribution, fund conservation, prompt injection, tool authorization, ...) and HTML reports. No runtime dependencies.",
+  "license": "MIT",
+  "homepage": "https://github.com/Jest-Test-Team/web3.0-sec/tree/main/packages/n8n-nodes-crypto-invest-eval#readme",
+  "bugs": "https://github.com/Jest-Test-Team/web3.0-sec/issues",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "ai-evaluation",
+    "llm-eval",
+    "benchmark",
+    "blockchain",
+    "crypto",
+    "forensics",
+    "prompt-injection"
+  ],
+  "author": {
+    "name": "ChainEvidence Guard contributors",
+    "email": "replace-before-publish@example.invalid"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jest-Test-Team/web3.0-sec.git",
+    "directory": "packages/n8n-nodes-crypto-invest-eval"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "test": "n8n-node build && node --test \"../../tests/n8n-nodes-crypto-invest-eval/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "prepack": "n8n-node build",
+    "prepublishOnly": "node scripts/prepublish-check.mjs && n8n-node prerelease"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "!dist/**/*.tsbuildinfo",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [],
+    "nodes": [
+      "dist/nodes/CryptoInvestEval/CryptoInvestEval.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "1.5.5",
+    "eslint": "9.29.0",
+    "n8n-workflow": "3.5.3",
+    "prettier": "3.6.2",
+    "typescript": "5.9.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

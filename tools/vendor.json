@@ -15,5 +15,11 @@
     "package": "packages/invest-eval",
     "host": true,
     "wasm": "go/invest-eval/invest-eval.wasm"
+  },
+  {
+    "package": "packages/n8n-nodes-crypto-invest-eval",
+    "dir": "nodes/CryptoInvestEval/_generated",
+    "host": true,
+    "wasm": "go/invest-eval/invest-eval.wasm"
   }
 ]

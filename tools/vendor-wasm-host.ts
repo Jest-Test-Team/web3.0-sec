@@ -4,6 +4,7 @@
 //   "wasm": "<path.wasm>"   -> src/_generated/module.wasm.ts (base64-embedded module)
 //   "types": true           -> src/_generated/types.ts (from packages/types/src/generated.ts)
 //   "files": {"dest": "src"} -> arbitrary text files (e.g. datasets) as TS string modules
+//   "dir": "<path>"         -> output directory inside the package (default src/_generated)
 // `--check` fails if any vendored file is stale (used by CI).
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,6 +15,7 @@ interface Consumer {
   wasm?: string;
   types?: boolean;
   files?: Record<string, string>;
+  dir?: string;
 }
 
 const check = process.argv.includes("--check");
@@ -34,7 +36,7 @@ function put(path: string, content: string) {
 }
 
 for (const c of consumers) {
-  const gen = join(c.package, "src", "_generated");
+  const gen = join(c.package, c.dir ?? join("src", "_generated"));
   if (c.host) {
     put(join(gen, "host.ts"), `// GENERATED: vendored from packages/wasm-host/src/host.ts. Do not edit.\n${readFileSync("packages/wasm-host/src/host.ts", "utf8")}`);
   }

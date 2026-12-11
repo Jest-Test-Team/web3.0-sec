@@ -1,0 +1,23 @@
+{
+	"node": "n8n-nodes-crypto-invest-eval.cryptoInvestEval",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": [
+		"AI",
+		"Analytics",
+		"Development"
+	],
+	"resources": {
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/Jest-Test-Team/web3.0-sec/tree/main/packages/n8n-nodes-crypto-invest-eval#readme"
+			}
+		]
+	},
+	"subcategories": {
+		"AI": [
+			"Root Nodes",
+			"Evaluation"
+		]
+	}
+}
