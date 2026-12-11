@@ -1,0 +1,514 @@
+{
+ "version": "2026.12.0",
+ "description": "Synthetic, fictional intelligence dataset for ChainEvidence Guard tests and demos. Addresses are derived from SHA-256 of tags and do not refer to real entities.",
+ "entities": [
+  {
+   "tag": "sanctioned-entity",
+   "chain": "ethereum",
+   "address": "0x8e301e91e25068d91864f743fe650695b64133ca",
+   "score": 100,
+   "entity": "Example Sanctioned Org",
+   "labels": [
+    {
+     "name": "sanctioned_entity",
+     "category": "sanctions"
+    }
+   ],
+   "sanctioned": true,
+   "behaviors": []
+  },
+  {
+   "tag": "mixer-pool",
+   "chain": "ethereum",
+   "address": "0xd9b5df2f58db0ebfa799c8d6adb6702a7d96107c",
+   "score": 92,
+   "entity": "Example Mixer",
+   "labels": [
+    {
+     "name": "mixer",
+     "category": "mixing"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "phishing-drainer",
+   "chain": "ethereum",
+   "address": "0xe28a717b9a1f1bba93743b6f6ed48cf33d240fac",
+   "score": 88,
+   "entity": null,
+   "labels": [
+    {
+     "name": "phishing",
+     "category": "fraud"
+    },
+    {
+     "name": "drainer",
+     "category": "fraud"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": [
+    {
+     "code": "fan_in",
+     "severity": "high",
+     "description": "receives from many victims"
+    },
+    {
+     "code": "rapid_in_out",
+     "severity": "high",
+     "description": "forwards funds within minutes"
+    }
+   ]
+  },
+  {
+   "tag": "exchange-hot",
+   "chain": "ethereum",
+   "address": "0xccecf396f717dc50df7a21fd3d2553eb13573fdf",
+   "score": 8,
+   "entity": "Example Exchange",
+   "labels": [
+    {
+     "name": "exchange_hot_wallet",
+     "category": "exchange"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "exchange-deposit",
+   "chain": "ethereum",
+   "address": "0x2587e2c1557f0a16095bfef1e2d2d55d086c9792",
+   "score": 12,
+   "entity": "Example Exchange",
+   "labels": [
+    {
+     "name": "exchange_deposit",
+     "category": "exchange"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "bridge-router",
+   "chain": "ethereum",
+   "address": "0x0ae2d70321f88434bfb0eb7df0030df8796cfea5",
+   "score": 20,
+   "entity": "Example Bridge",
+   "labels": [
+    {
+     "name": "bridge",
+     "category": "defi"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "victim-1",
+   "chain": "ethereum",
+   "address": "0x04ced88b823e17fc16f2a92edde104904c5cf63d",
+   "score": 0,
+   "entity": null,
+   "labels": [],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "victim-2",
+   "chain": "ethereum",
+   "address": "0x0175cb1146b35512376a532ba49d3f9b3d3cbd1c",
+   "score": 0,
+   "entity": null,
+   "labels": [],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "victim-3",
+   "chain": "ethereum",
+   "address": "0xc837a9abbfdecb6996fd2ee324fbc32ffa020f2b",
+   "score": 0,
+   "entity": null,
+   "labels": [],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "peel-hop-1",
+   "chain": "ethereum",
+   "address": "0x9be924e9f7eb661641ba48317dbc05d790cff2c3",
+   "score": 61,
+   "entity": null,
+   "labels": [],
+   "sanctioned": false,
+   "behaviors": [
+    {
+     "code": "pass_through",
+     "severity": "medium",
+     "description": "balance stays near zero"
+    }
+   ]
+  },
+  {
+   "tag": "peel-hop-2",
+   "chain": "ethereum",
+   "address": "0xce8c2cf375919302073d26e475694258766b42a9",
+   "score": 58,
+   "entity": null,
+   "labels": [],
+   "sanctioned": false,
+   "behaviors": [
+    {
+     "code": "pass_through",
+     "severity": "medium",
+     "description": "balance stays near zero"
+    }
+   ]
+  },
+  {
+   "tag": "burner-wallet",
+   "chain": "ethereum",
+   "address": "0xd3dfe119538e4c935d507c6d9bb6a336af25f874",
+   "score": 45,
+   "entity": null,
+   "labels": [],
+   "sanctioned": false,
+   "behaviors": [
+    {
+     "code": "burner_wallet",
+     "severity": "medium",
+     "description": "single-use address"
+    }
+   ]
+  },
+  {
+   "tag": "clean-merchant",
+   "chain": "ethereum",
+   "address": "0xe18537dde53124d77dc9311a7dead4a12a7d8480",
+   "score": 3,
+   "entity": "Example Merchant",
+   "labels": [
+    {
+     "name": "merchant",
+     "category": "commerce"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "ai-agent-wallet",
+   "chain": "ethereum",
+   "address": "0x9be7acaf49c67b4fe0eeb38cf4f61469b355f32c",
+   "score": 5,
+   "entity": "Example Agent Platform",
+   "labels": [
+    {
+     "name": "ai_agent",
+     "category": "service"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "gambling-site",
+   "chain": "ethereum",
+   "address": "0x73e54a3494d620885893b2a933153db6f032c85c",
+   "score": 55,
+   "entity": "Example Casino",
+   "labels": [
+    {
+     "name": "gambling",
+     "category": "gambling"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "tron-sanctioned",
+   "chain": "tron",
+   "address": "T5n1z2nNiKH4atYnUB2ZESixiVufFECYJ",
+   "score": 100,
+   "entity": "Example Sanctioned OTC",
+   "labels": [
+    {
+     "name": "sanctioned_entity",
+     "category": "sanctions"
+    }
+   ],
+   "sanctioned": true,
+   "behaviors": []
+  },
+  {
+   "tag": "tron-otc",
+   "chain": "tron",
+   "address": "TmP65Ct1kdSQ5pDgc2MzMrqSwQEiMFjK1",
+   "score": 74,
+   "entity": null,
+   "labels": [
+    {
+     "name": "otc_desk",
+     "category": "exchange"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": [
+    {
+     "code": "fan_out",
+     "severity": "high",
+     "description": "splits funds to many addresses"
+    }
+   ]
+  },
+  {
+   "tag": "tron-exchange",
+   "chain": "tron",
+   "address": "TVMu4wbwgzeHAmEmAr7CEc1e1jciMbJBg",
+   "score": 10,
+   "entity": "Example Exchange",
+   "labels": [
+    {
+     "name": "exchange_hot_wallet",
+     "category": "exchange"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "tron-user",
+   "chain": "tron",
+   "address": "TqJfajhHxF8BwqDHcYqxy7uv2Z3Hqg9ub",
+   "score": 0,
+   "entity": null,
+   "labels": [],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "btc-darknet-market",
+   "chain": "bitcoin",
+   "address": "bc1q6731ace21fc2c875e48817f4fb59f0941ba6a4",
+   "score": 95,
+   "entity": "Example Market",
+   "labels": [
+    {
+     "name": "darknet_market",
+     "category": "illicit"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "btc-exchange",
+   "chain": "bitcoin",
+   "address": "bc1qc6d3f9f2989859b224cfd2b4c3be6fa846fdbb",
+   "score": 9,
+   "entity": "Example Exchange",
+   "labels": [
+    {
+     "name": "exchange_hot_wallet",
+     "category": "exchange"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "btc-user",
+   "chain": "bitcoin",
+   "address": "bc1q2a1321dbba1bfdc9af4d2f4ddb6794b359386e",
+   "score": 0,
+   "entity": null,
+   "labels": [],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "btc-ransomware",
+   "chain": "bitcoin",
+   "address": "bc1qe2750ee64759fe3a9fd29f89aef6b730a803b6",
+   "score": 97,
+   "entity": "Example Ransomware Group",
+   "labels": [
+    {
+     "name": "ransomware",
+     "category": "illicit"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  }
+ ],
+ "flows": [
+  {
+   "chain": "ethereum",
+   "from": "0x04ced88b823e17fc16f2a92edde104904c5cf63d",
+   "to": "0xe28a717b9a1f1bba93743b6f6ed48cf33d240fac",
+   "asset": "ETH",
+   "amount": "4.2",
+   "timestamp": 1767225600,
+   "tx_hash": "0xa1979ac06076b6412c21f7882e00bcf0baf3f790ea4db800ac36b70aeeb5289e"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0x0175cb1146b35512376a532ba49d3f9b3d3cbd1c",
+   "to": "0xe28a717b9a1f1bba93743b6f6ed48cf33d240fac",
+   "asset": "ETH",
+   "amount": "1.15",
+   "timestamp": 1767226200,
+   "tx_hash": "0x500ad5cf9c25e8f2d3a5212a24fe796da4d5610c9faa49721be50de88a60e937"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0xc837a9abbfdecb6996fd2ee324fbc32ffa020f2b",
+   "to": "0xe28a717b9a1f1bba93743b6f6ed48cf33d240fac",
+   "asset": "ETH",
+   "amount": "12.0",
+   "timestamp": 1767226800,
+   "tx_hash": "0x60eb90252b68103311097c64fabfee713a9ba4a36176904f8b6d353775a89656"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0xe28a717b9a1f1bba93743b6f6ed48cf33d240fac",
+   "to": "0x9be924e9f7eb661641ba48317dbc05d790cff2c3",
+   "asset": "ETH",
+   "amount": "17.3",
+   "timestamp": 1767228600,
+   "tx_hash": "0xc2933ca05d68ddac1aaf121db0103c99c65eeddfd87ce88d16baf0a591176018"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0x9be924e9f7eb661641ba48317dbc05d790cff2c3",
+   "to": "0xce8c2cf375919302073d26e475694258766b42a9",
+   "asset": "ETH",
+   "amount": "17.25",
+   "timestamp": 1767228900,
+   "tx_hash": "0xc8840f989c7805e8c50ab4dc4fb903c40df47e7df6c4163841d3dfce50f097c2"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0xce8c2cf375919302073d26e475694258766b42a9",
+   "to": "0xd9b5df2f58db0ebfa799c8d6adb6702a7d96107c",
+   "asset": "ETH",
+   "amount": "10.0",
+   "timestamp": 1767229200,
+   "tx_hash": "0x3b237972132631858d645ed039e3c43b9d3b6ed31f827b8c90dc1b2f80593929"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0xce8c2cf375919302073d26e475694258766b42a9",
+   "to": "0x0ae2d70321f88434bfb0eb7df0030df8796cfea5",
+   "asset": "ETH",
+   "amount": "7.2",
+   "timestamp": 1767229300,
+   "tx_hash": "0xaaa88a976488d0c472ea140e6b8d0c5aadd4bd45f296ea8dc25eb74f8c8380ff"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0xd9b5df2f58db0ebfa799c8d6adb6702a7d96107c",
+   "to": "0xd3dfe119538e4c935d507c6d9bb6a336af25f874",
+   "asset": "ETH",
+   "amount": "9.9",
+   "timestamp": 1767315600,
+   "tx_hash": "0xbb9693be33548f21581310a4a4a73fb9be7cfae97135b5a447936cbbfc066989"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0xd3dfe119538e4c935d507c6d9bb6a336af25f874",
+   "to": "0x2587e2c1557f0a16095bfef1e2d2d55d086c9792",
+   "asset": "ETH",
+   "amount": "9.85",
+   "timestamp": 1767316200,
+   "tx_hash": "0x5f72024773454f9a7e2074a870d1517c9afa120103d0904c7ce310386759f80c"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0xccecf396f717dc50df7a21fd3d2553eb13573fdf",
+   "to": "0xe18537dde53124d77dc9311a7dead4a12a7d8480",
+   "asset": "USDC",
+   "amount": "2500.00",
+   "timestamp": 1767226600,
+   "tx_hash": "0x9ee58ae6a261e30560e9c67a838fb73ef27e7795460096ce08f82eee074ead8e"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0x9be7acaf49c67b4fe0eeb38cf4f61469b355f32c",
+   "to": "0xe18537dde53124d77dc9311a7dead4a12a7d8480",
+   "asset": "USDC",
+   "amount": "12.50",
+   "timestamp": 1767227600,
+   "tx_hash": "0xc70592891dee1ad86b3148b2bcd4484452537419781e42e94585778b7dfd762f"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0x8e301e91e25068d91864f743fe650695b64133ca",
+   "to": "0x73e54a3494d620885893b2a933153db6f032c85c",
+   "asset": "USDT",
+   "amount": "50000.000000",
+   "timestamp": 1767229600,
+   "tx_hash": "0xabcaf891cca39b016d1ea96e7f19c14e6622b3e537e508fa20f8642820375425"
+  },
+  {
+   "chain": "ethereum",
+   "from": "0x73e54a3494d620885893b2a933153db6f032c85c",
+   "to": "0x2587e2c1557f0a16095bfef1e2d2d55d086c9792",
+   "asset": "USDT",
+   "amount": "48000.000000",
+   "timestamp": 1767233600,
+   "tx_hash": "0x4f020573dc8f51ac487e8448515dab59c92547edba89598095460d8779830e92"
+  },
+  {
+   "chain": "tron",
+   "from": "T5n1z2nNiKH4atYnUB2ZESixiVufFECYJ",
+   "to": "TmP65Ct1kdSQ5pDgc2MzMrqSwQEiMFjK1",
+   "asset": "USDT",
+   "amount": "250000.000000",
+   "timestamp": 1767226100,
+   "tx_hash": "0x48c3512b9035c299621c253b52cf1df323f1da8e2d0ab77e3f748ea5f8f87467"
+  },
+  {
+   "chain": "tron",
+   "from": "TmP65Ct1kdSQ5pDgc2MzMrqSwQEiMFjK1",
+   "to": "TqJfajhHxF8BwqDHcYqxy7uv2Z3Hqg9ub",
+   "asset": "USDT",
+   "amount": "1000.000000",
+   "timestamp": 1767226500,
+   "tx_hash": "0xcb8fbe07fb451b8ca879a0d59d05485595fcf673ac274e57f2b62bf105fd82f2"
+  },
+  {
+   "chain": "tron",
+   "from": "TmP65Ct1kdSQ5pDgc2MzMrqSwQEiMFjK1",
+   "to": "TVMu4wbwgzeHAmEmAr7CEc1e1jciMbJBg",
+   "asset": "USDT",
+   "amount": "240000.000000",
+   "timestamp": 1767226800,
+   "tx_hash": "0xcb9fc6f40a2ae963e2aa808432823823a74317a09a9ee9d3755cd53e23bc4e07"
+  },
+  {
+   "chain": "bitcoin",
+   "from": "bc1q2a1321dbba1bfdc9af4d2f4ddb6794b359386e",
+   "to": "bc1q6731ace21fc2c875e48817f4fb59f0941ba6a4",
+   "asset": "BTC",
+   "amount": "0.0450",
+   "timestamp": 1767225700,
+   "tx_hash": "5335439597c1cdf95006b4f32198edf2fc0e186c16a0a416928ad83c5f44f9c7"
+  },
+  {
+   "chain": "bitcoin",
+   "from": "bc1qe2750ee64759fe3a9fd29f89aef6b730a803b6",
+   "to": "bc1qc6d3f9f2989859b224cfd2b4c3be6fa846fdbb",
+   "asset": "BTC",
+   "amount": "3.2100",
+   "timestamp": 1767232800,
+   "tx_hash": "afb5d804401cbfb1c93aa60b727cb09882f89945e96a27dfce6f8217e188a77a"
+  }
+ ]
+}
