@@ -1,0 +1,24 @@
+{
+  "subject": {
+    "chain": "ethereum",
+    "address": "0x000000000000000000000000000000000000dEaD"
+  },
+  "score": 87.5,
+  "level": "high",
+  "labels": [
+    {
+      "name": "mixer",
+      "category": "mixing",
+      "entity": "ExampleMixer",
+      "version": "2026.01"
+    }
+  ],
+  "sanctioned": false,
+  "provenance": {
+    "provider": "mock",
+    "method": "address.risk",
+    "request_id": "req-0001",
+    "retrieved_at": "2026-01-01T00:00:00Z",
+    "response_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}
