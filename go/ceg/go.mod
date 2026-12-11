@@ -6,6 +6,9 @@ require (
 	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.0
 	github.com/Jest-Test-Team/web3.0-sec/go/evidence v0.1.0
 	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.0
+	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval v0.1.0
+	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval/anthropic v0.1.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.21.0
 )
 
 require (

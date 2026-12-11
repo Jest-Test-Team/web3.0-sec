@@ -31,3 +31,15 @@ ceg evidence export-case bundle.json > bundle.case.jsonld
 Intel providers are configured with the `CEG_INTEL_*` environment variables (see `go/intel-sdk`). The BCS provider is **unofficial and not affiliated** with BCS.
 
 `verify` exits with `0` for valid, `1` for invalid and `2` for a usage error.
+
+## Benchmark an AI investigation agent (N2)
+
+```bash
+ceg eval run -agent baseline -o base.jsonl                     # or: anthropic | chat | http | oracle
+ceg eval run -agent anthropic -model claude-opus-5-5 -limit 10 -o claude.jsonl   # ant auth login, or ANTHROPIC_API_KEY
+ceg eval score -agent baseline -html report.html -min-score 0.8 \
+    -evidence report.bundle.json -key analyst.json base.jsonl base.jsonl
+ceg evidence verify report.bundle.json -trust-key analyst.pub.json -require-signature -file report.json=report.json
+```
+
+`-evidence` seals the report into a signed N1 bundle, so anyone can verify a published benchmark result offline. Two or more answer files enable the reproducibility dimension. Methodology: [`benchmark/ai-investigation`](../../benchmark/ai-investigation).

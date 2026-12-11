@@ -6,6 +6,7 @@
 //	ceg intel risk ethereum 0x… address risk via crypto-intel-sdk providers (mock by default)
 //	ceg evidence collect …      build a sealed evidence bundle from an EVM node
 //	ceg evidence verify b.json  verify a bundle offline
+//	ceg eval run -agent …       benchmark an AI investigation agent
 package main
 
 import (
@@ -84,4 +85,5 @@ var modules = []module{
 	{"E1", "crypto-intel-sdk", "available", "ceg intel"},
 	{"N1", "Verifiable Evidence Engine", "available", "ceg evidence"},
 	{"N6", "PQC Evidence Signing (classical)", "available", "ceg evidence keygen / ceg-sign"},
+	{"N2", "Crypto Investigation AI Eval", "available", "ceg eval"},
 }

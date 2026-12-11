@@ -19,7 +19,7 @@ TypeScript and Go through a single WebAssembly module, so nothing is implemented
 | E3 | n8n-nodes-crypto-intel | `packages/n8n-nodes-crypto-intel` |
 | E4 | crypto-intel-collector | `go/intel-collector` |
 | N1 | Verifiable Evidence Engine ✅ | `crates/evidence-core`, `crates/evidence-verifier`, `go/evidence`, `packages/evidence` |
-| N2 | Crypto Investigation AI Eval | `crates/invest-eval-core`, `packages/invest-eval`, `go/invest-eval` |
+| N2 | Crypto Investigation AI Eval ✅ | `crates/invest-eval-core`, `packages/invest-eval`, `packages/n8n-nodes-crypto-invest-eval`, `go/invest-eval`, `benchmark/ai-investigation` |
 | H1 | Agent Payment Firewall | `services/payment-gateway` |
 | H2 | Transaction Intent Verifier | `crates/intent-verifier` |
 | H3 | On-chain SIEM Connector | `agents/siem-connector` |
@@ -46,6 +46,8 @@ go run ./go/ceg intel risk ethereum 0x…         # mock provider, no API key
 go run ./go/ceg evidence keygen -o analyst.json
 go run ./go/ceg evidence collect -rpc http://127.0.0.1:8545 -tx 0x… -case-id C1 -title Demo -key analyst.json -o bundle.json
 go run ./go/ceg evidence verify bundle.json -anchor-rpc http://127.0.0.1:8545 -trust-key analyst.pub.json -require-anchor
+go run ./go/ceg eval run -agent baseline -o base.jsonl     # N2: benchmark an agent (v1, 130 cases)
+go run ./go/ceg eval score -html report.html -evidence report.bundle.json -key analyst.json base.jsonl base.jsonl
 make test                                       # Rust + Go + TS
 ```
 
