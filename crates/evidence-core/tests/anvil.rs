@@ -28,12 +28,7 @@ fn anvil_block_roots_and_proofs() {
     let mut hashes = vec![];
     hashes.push(rpc("eth_sendTransaction", json!([{"from": a0, "to": a1, "value": "0xde0b6b3a7640000"}])));
     let topic = "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
-    let code = format!(
-        "0x7f{}600052{}{}7f{topic}60206000a300",
-        format!("{:064x}", 1_500_000u64),
-        format!("7f{:0>64}", &a0[2..]),
-        format!("7f{:0>64}", &a1[2..])
-    );
+    let code = format!("0x7f{:064x}6000527f{:0>64}7f{:0>64}7f{topic}60206000a300", 1_500_000u64, &a1[2..], &a0[2..]);
     hashes.push(rpc("eth_sendTransaction", json!([{"from": a1, "data": code}])));
     hashes.push(rpc("eth_sendTransaction", json!([{"from": a0, "data": "0xfe", "gas": "0x10000"}]))); // INVALID opcode -> status 0
     for i in 0..12 {
