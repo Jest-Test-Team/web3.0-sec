@@ -156,7 +156,21 @@ pub fn score_case(case: &Case, scenario: &Scenario, answer: &Answer) -> CaseScor
     }
     dims.remove(&Dimension::Reproducibility);
 
-    if let Some(e) = &answer.error {
+    let b = &answer.answer;
+    let empty = !b.abstain
+        && b.addresses.is_empty()
+        && b.path.is_empty()
+        && b.amount.is_none()
+        && b.conservation.is_none()
+        && b.label.is_none()
+        && b.timeline.is_empty()
+        && answer.claims.is_empty()
+        && answer.narrative.trim().is_empty();
+    let error = answer
+        .error
+        .clone()
+        .or_else(|| empty.then(|| "empty answer (neither an answer nor an abstention)".to_string()));
+    if let Some(e) = &error {
         for d in &dims {
             s.insert(*d, 0.0);
         }

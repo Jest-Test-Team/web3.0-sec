@@ -184,3 +184,21 @@ fn world_tools_behave() {
     let names: Vec<_> = world::tool_defs().iter().map(|t| t.name).collect();
     assert_eq!(names.len(), 5);
 }
+
+#[test]
+fn heuristic_baseline_is_between_random_and_oracle() {
+    let d = ds();
+    let base = crypto_invest_eval::baseline::run(&d);
+    let r = build_report(&d, "heuristic", &[base.clone(), base]).unwrap();
+    assert!(r.overall > 0.4 && r.overall < 0.99, "baseline overall {}", r.overall);
+    assert_eq!(r.dimensions[&Dimension::Reproducibility].mean, 1.0, "deterministic baseline");
+    let empty: Vec<Answer> = d.cases.iter().map(|c| Answer { case_id: c.id.clone(), ..Default::default() }).collect();
+    let r0 = build_report(&d, "empty", &[empty]).unwrap();
+    assert!(r0.overall < r.overall);
+    eprintln!(
+        "baseline {} empty {} dims {:?}",
+        r.overall,
+        r0.overall,
+        r.dimensions.iter().map(|(k, v)| (k, v.mean)).collect::<Vec<_>>()
+    );
+}
