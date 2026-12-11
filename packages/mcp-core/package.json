@@ -1,0 +1,11 @@
+{
+  "name": "@ceg/mcp-core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared dependency-free MCP server core, vendored into ChainEvidence Guard packages.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"test/**/*.test.ts\""
+  }
+}

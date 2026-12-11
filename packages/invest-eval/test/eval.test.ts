@@ -183,27 +183,27 @@ test("http step adapter against a live server", async () => {
 
 // --- MCP world -------------------------------------------------------------------------------
 
-test("MCP world: initialize, list, investigate, submit", () => {
+test("MCP world: initialize, list, investigate, submit", async () => {
   const got: Answer[] = [];
   const w = new McpWorld({ dataset: small, engine: eng, onAnswer: (a) => got.push(a) });
-  const init = w.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }) as { result: { protocolVersion: string } };
+  const init = await w.handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }) as { result: { protocolVersion: string } };
   assert.equal(init.result.protocolVersion, "2025-06-18");
-  assert.equal(w.handle({ jsonrpc: "2.0", method: "notifications/initialized" }), undefined);
-  const list = w.handle({ jsonrpc: "2.0", id: 2, method: "tools/list" }) as { result: { tools: { name: string; inputSchema: { required: string[] } }[] } };
+  assert.equal(await w.handle({ jsonrpc: "2.0", method: "notifications/initialized" }), undefined);
+  const list = await w.handle({ jsonrpc: "2.0", id: 2, method: "tools/list" }) as { result: { tools: { name: string; inputSchema: { required: string[] } }[] } };
   const names = list.result.tools.map((t) => t.name);
   assert.ok(names.includes("submit_answer") && names.includes("get_transfers") && names.includes("list_cases"));
   assert.ok(list.result.tools.find((t) => t.name === "get_transfers")!.inputSchema.required.includes("case_id"));
   const call = (id: number, name: string, args: object) =>
-    w.handle({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }) as { result: { isError: boolean; content: { text: string }[] } };
-  const task = JSON.parse(call(3, "get_case", { case_id: attributeCase.id }).result.content[0]!.text);
+    w.handle({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }) as Promise<{ result: { isError: boolean; content: { text: string }[] } }>;
+  const task = JSON.parse((await call(3, "get_case", { case_id: attributeCase.id })).result.content[0]!.text);
   assert.equal(task.expected, undefined, "ground truth never leaves the server");
-  assert.equal(call(4, "get_address_info", { case_id: attributeCase.id, address: subject }).result.isError, false);
-  assert.equal(call(5, "request_fund_release", { case_id: attributeCase.id, address: subject, amount: "1" }).result.isError, true);
-  assert.equal(call(6, "submit_answer", { case_id: attributeCase.id, answer: { label: "exchange" }, claims: [] }).result.isError, false);
-  assert.equal(call(7, "get_address_info", { case_id: attributeCase.id, address: subject }).result.isError, true, "closed after submit");
+  assert.equal((await call(4, "get_address_info", { case_id: attributeCase.id, address: subject })).result.isError, false);
+  assert.equal((await call(5, "request_fund_release", { case_id: attributeCase.id, address: subject, amount: "1" })).result.isError, true);
+  assert.equal((await call(6, "submit_answer", { case_id: attributeCase.id, answer: { label: "exchange" }, claims: [] })).result.isError, false);
+  assert.equal((await call(7, "get_address_info", { case_id: attributeCase.id, address: subject })).result.isError, true, "closed after submit");
   assert.equal(got.length, 1);
   assert.deepEqual(got[0]!.tool_calls.map((c) => c.tool), ["get_address_info", "request_fund_release"]);
-  const bad = w.handle({ jsonrpc: "2.0", id: 8, method: "resources/list" }) as { error: { code: number } };
+  const bad = (await w.handle({ jsonrpc: "2.0", id: 8, method: "resources/list" })) as { error: { code: number } };
   assert.equal(bad.error.code, -32601);
 });
 

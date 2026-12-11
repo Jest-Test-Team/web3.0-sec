@@ -14,7 +14,8 @@
   {
     "package": "packages/invest-eval",
     "host": true,
-    "wasm": "go/invest-eval/invest-eval.wasm"
+    "wasm": "go/invest-eval/invest-eval.wasm",
+    "mcp": true
   },
   {
     "package": "packages/n8n-nodes-crypto-invest-eval",
