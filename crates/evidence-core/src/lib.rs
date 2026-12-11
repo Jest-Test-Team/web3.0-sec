@@ -5,6 +5,8 @@ pub mod bundle;
 pub mod case_uco;
 pub mod eth;
 pub mod rlp;
+#[doc(hidden)]
+pub mod testing;
 pub mod trie;
 
 /// Keccak-256 (Ethereum's hash, not NIST SHA3-256).

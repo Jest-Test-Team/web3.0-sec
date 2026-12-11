@@ -1,0 +1,40 @@
+[package]
+name = "ceg-evidence-verifier"
+description = "Offline verifier for ChainEvidence Guard evidence bundles: inclusion proofs, trusted anchors, signatures, custody chain and RFC 3161 timestamps"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["forensics", "evidence", "verification", "rfc3161", "ethereum"]
+categories = ["cryptography::cryptocurrencies", "command-line-utilities"]
+
+[features]
+default = ["rfc3161"]
+rfc3161 = ["dep:p256", "dep:rsa"]
+cli = ["rfc3161", "dep:clap", "dep:ureq", "ceg-signing/os-rng"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+ceg-types.workspace = true
+ceg-jcs = { path = "../ceg-jcs", version = "0.1.0" }
+ceg-signing = { path = "../crypto-signing", version = "0.1.0", default-features = false }
+ceg-evidence = { path = "../evidence-core", version = "0.1.0" }
+sha2 = "0.11"
+hex = "0.4"
+base64 = "0.23"
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "alloc"], optional = true }
+rsa = { version = "0.10", default-features = false, features = ["pkcs1v15"], optional = true }
+clap = { version = "4", features = ["derive", "env"], optional = true }
+ureq = { version = "3", features = ["json"], optional = true }
+
+[[bin]]
+name = "ceg-evidence"
+path = "src/bin/ceg_evidence.rs"
+required-features = ["cli"]
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,7 +1,6 @@
-use ceg_evidence::build::{BundleBuilder, sign_bundle};
+use ceg_evidence::build::BundleBuilder;
 use ceg_evidence::bundle::*;
 use ceg_evidence::{case_uco, fixture};
-use ceg_signing::{Algorithm, SigningKey};
 use ceg_types::SourceProvenance;
 use serde_json::{Value, json};
 
@@ -19,71 +18,27 @@ fn prov(m: &str) -> Vec<SourceProvenance> {
     }]
 }
 
-pub fn build_sample() -> (EvidenceBundle, Value) {
+use ceg_evidence::testing::sample_bundle as build_sample;
+
+#[test]
+fn assertion_guard_rails() {
     let fx = fixture();
-    let block = &fx["block"];
-    let hash = block["hash"].as_str().unwrap();
-    let raw: Vec<String> = serde_json::from_value(fx["raw_txs"].clone()).unwrap();
-    let receipts: Vec<Value> = serde_json::from_value(fx["receipts"].clone()).unwrap();
     let mut b = BundleBuilder::new(
-        "bundle-0001",
-        CaseInfo {
-            case_id: "CASE-2026-001".into(),
-            title: "Synthetic phishing drain".into(),
-            examiner: Some("Analyst A".into()),
-            organization: None,
-        },
+        "g",
+        CaseInfo { case_id: "c".into(), title: "t".into(), examiner: None, organization: None },
         AT,
         ToolInfo::this_crate(),
-        "Analyst A",
+        "a",
     );
-    b.custody(CustodyAction::Collected, AT, Some("collected from local anvil")).unwrap();
-    let n = u64::from_str_radix(block["number"].as_str().unwrap().trim_start_matches("0x"), 16).unwrap();
-    let blk = b
-        .add_block(
-            "ethereum",
-            31337,
-            block,
-            Finality::classify(n, Some(n + 2), Some(n), Some(n), AT),
-            prov("eth_getBlockByHash"),
-            AT,
-        )
-        .unwrap();
-    let tx0 = fx["tx_hashes"][0].as_str().unwrap();
-    let tx2 = fx["tx_hashes"][2].as_str().unwrap();
-    let t0 = b
-        .add_transaction("ethereum", 31337, hash, &raw, &receipts, tx0, prov("eth_getRawTransactionByHash"), AT)
-        .unwrap();
-    let t2 = b
-        .add_transaction("ethereum", 31337, hash, &raw, &receipts, tx2, prov("eth_getRawTransactionByHash"), AT)
-        .unwrap();
-    let acct = b.add_account("ethereum", 31337, hash, &fx["account_proof"], prov("eth_getProof"), AT).unwrap();
-    let intel = b
-        .add_intel("risk_score", json!({"level": "high", "labels": ["phishing"]}), prov("mock.risk_score"), AT)
-        .unwrap();
-    let file = b.add_file("notes.txt", "text/plain", b"examiner notes", None, AT).unwrap();
-    b.assert("Transaction 0 transferred 1 ETH and is included in the block", Basis::Fact, 1.0, &[&t0, &blk], None)
-        .unwrap();
-    b.assert("The receiving account held the reported balance at this block", Basis::Fact, 1.0, &[&acct], None)
-        .unwrap();
-    b.assert(
-        "The sender is likely a phishing drainer",
-        Basis::Inference,
-        0.7,
-        &[&intel, &t0],
-        Some("provider label + flow pattern"),
-    )
-    .unwrap();
-    let _ = (t2, file);
-    // guard rails
+    let n = u64::from_str_radix(fx["block"]["number"].as_str().unwrap().trim_start_matches("0x"), 16).unwrap();
+    b.add_block("ethereum", 31337, &fx["block"], Finality::classify(n, None, None, None, AT), vec![], AT).unwrap();
+    let blk = format!("block:{}", fx["block"]["hash"].as_str().unwrap());
+    let intel = b.add_intel("risk_score", json!({"level": "high"}), prov("mock"), AT).unwrap();
     assert!(b.assert("bad", Basis::Fact, 1.0, &[&intel], None).is_err(), "facts cannot rest on observed claims");
-    assert!(b.assert("bad", Basis::Fact, 0.5, &[&t0], None).is_err());
-    assert!(b.assert("bad", Basis::Inference, 1.5, &[&t0], None).is_err());
+    assert!(b.assert("bad", Basis::Fact, 0.5, &[&blk], None).is_err());
+    assert!(b.assert("bad", Basis::Inference, 1.5, &[&blk], None).is_err());
     assert!(b.assert("bad", Basis::Inference, 0.5, &["tx:0xnope"], None).is_err());
-    let mut bundle = b.seal(AT).unwrap();
-    let key = SigningKey::from_seed(Algorithm::Ed25519, &[42; 32]).unwrap();
-    sign_bundle(&mut bundle, &key, "Analyst A", AT).unwrap();
-    (bundle, fx)
+    assert!(b.assert("ok", Basis::Inference, 0.6, &[&intel], None).is_ok());
 }
 
 #[test]
