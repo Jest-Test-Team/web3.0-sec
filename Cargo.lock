@@ -214,10 +214,14 @@ dependencies = [
 name = "ceg-wasm"
 version = "0.1.0"
 dependencies = [
+ "base64",
+ "ceg-evidence",
+ "ceg-evidence-verifier",
  "ceg-jcs",
  "ceg-signing",
  "ceg-types",
  "ceg-wasm-abi",
+ "hex",
  "serde",
  "serde_json",
 ]

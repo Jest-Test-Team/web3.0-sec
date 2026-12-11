@@ -16,6 +16,7 @@ crate-type = ["cdylib", "rlib"]
 default = ["core"]
 core = []
 signing = ["core", "dep:ceg-signing", "dep:ceg-jcs"]
+evidence = ["signing", "dep:ceg-evidence", "dep:ceg-evidence-verifier", "dep:hex", "dep:base64"]
 
 [dependencies]
 ceg-wasm-abi = { path = "../ceg-wasm-abi" }
@@ -24,3 +25,7 @@ serde.workspace = true
 serde_json.workspace = true
 ceg-signing = { path = "../crypto-signing", default-features = false, optional = true }
 ceg-jcs = { path = "../ceg-jcs", optional = true }
+ceg-evidence = { path = "../evidence-core", optional = true }
+ceg-evidence-verifier = { path = "../evidence-verifier", optional = true }
+hex = { version = "0.4", optional = true }
+base64 = { version = "0.23", optional = true }

@@ -5,7 +5,7 @@ COMPOSE := docker compose -f deploy/compose/dev.yml
 test: test-rust test-go test-ts
 
 test-rust:
-	cargo test --workspace -q
+	cargo test --workspace --all-features -q
 
 test-go:
 	go list -f '{{.Dir}}' -m | xargs -I{} sh -c 'cd {} && go test ./...'
@@ -32,5 +32,6 @@ infra-down:
 
 # integration tests (need infra-up); packages opt in with the `integration` build tag / CEG_IT=1
 it:
+	CEG_IT=1 cargo test -q -p ceg-evidence --test anvil
 	CEG_IT=1 go list -f '{{.Dir}}' -m | xargs -I{} sh -c 'cd {} && CEG_IT=1 go test -tags integration ./...'
 	CEG_IT=1 pnpm -r --if-present test:it

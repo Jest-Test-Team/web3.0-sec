@@ -1,0 +1,56 @@
+{
+  "name": "ceg-evidence",
+  "version": "0.1.0",
+  "description": "Verifiable blockchain evidence bundles: Merkle-Patricia inclusion proofs, chain of custody, signatures, RFC 3161 timestamps, CASE/UCO export and an offline verifier. Zero dependencies (Rust core as embedded WASM).",
+  "keywords": [
+    "blockchain",
+    "forensics",
+    "evidence",
+    "ethereum",
+    "merkle-patricia",
+    "chain-of-custody",
+    "case-uco",
+    "rfc3161",
+    "chain-evidence-guard"
+  ],
+  "license": "Apache-2.0",
+  "author": "ChainEvidence Guard contributors",
+  "homepage": "https://github.com/Jest-Test-Team/web3.0-sec/tree/main/packages/evidence#readme",
+  "bugs": "https://github.com/Jest-Test-Team/web3.0-sec/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jest-Test-Team/web3.0-sec.git",
+    "directory": "packages/evidence"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ceg-evidence-js": "./dist/bin/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/_generated/module.wasm.js.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepack": "pnpm run build"
+  }
+}

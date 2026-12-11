@@ -6,6 +6,8 @@
 use ceg_types::{AbiError, RiskLevel};
 use ceg_wasm_abi::Registry;
 
+#[cfg(feature = "evidence")]
+pub mod evidence;
 #[cfg(feature = "signing")]
 pub mod signing;
 
@@ -21,6 +23,10 @@ pub fn registry() -> Registry {
     #[cfg(feature = "signing")]
     {
         r = signing::ops(r);
+    }
+    #[cfg(feature = "evidence")]
+    {
+        r = evidence::ops(r);
     }
     r
 }

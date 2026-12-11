@@ -16,14 +16,34 @@ fn cli_verify_exit_codes_and_json() {
     let exe = env!("CARGO_BIN_EXE_ceg-evidence");
     let run = |args: &[&str]| Command::new(exe).args(args).output().unwrap();
 
-    let out = run(&["verify", bundle.to_str().unwrap(), "--anchor", &anchor, "--trust-key", pubkey.to_str().unwrap(), "--file", &format!("notes.txt={}", notes.display()), "--require-anchor", "--require-signature", "--json"]);
+    let out = run(&[
+        "verify",
+        bundle.to_str().unwrap(),
+        "--anchor",
+        &anchor,
+        "--trust-key",
+        pubkey.to_str().unwrap(),
+        "--file",
+        &format!("notes.txt={}", notes.display()),
+        "--require-anchor",
+        "--require-signature",
+        "--json",
+    ]);
     assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stdout));
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(report["valid"], true);
     assert_eq!(report["anchored"], true);
 
     // strict also requires a timestamp -> exit 1
-    let out = run(&["verify", bundle.to_str().unwrap(), "--anchor", &anchor, "--trust-key", pubkey.to_str().unwrap(), "--strict"]);
+    let out = run(&[
+        "verify",
+        bundle.to_str().unwrap(),
+        "--anchor",
+        &anchor,
+        "--trust-key",
+        pubkey.to_str().unwrap(),
+        "--strict",
+    ]);
     assert_eq!(out.status.code(), Some(1));
 
     // digest + export

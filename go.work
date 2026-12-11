@@ -2,6 +2,13 @@ go 1.27.1
 
 use (
 	./go/cegtypes
+	./go/evidence
 	./go/intel-sdk
 	./go/wasmhost
+)
+
+// Untagged sibling modules resolve locally; published go.mod files carry plain version requirements.
+replace (
+	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.0 => ./go/cegtypes
+	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.0 => ./go/wasmhost
 )

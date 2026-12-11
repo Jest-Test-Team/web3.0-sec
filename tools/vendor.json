@@ -2,6 +2,13 @@
   {
     "package": "packages/sdk-typescript",
     "types": true,
-    "files": { "dataset.ts": "go/intel-sdk/providers/mock/dataset.json" }
+    "files": {
+      "dataset.ts": "go/intel-sdk/providers/mock/dataset.json"
+    }
+  },
+  {
+    "package": "packages/evidence",
+    "host": true,
+    "wasm": "go/evidence/evidence.wasm"
   }
 ]
