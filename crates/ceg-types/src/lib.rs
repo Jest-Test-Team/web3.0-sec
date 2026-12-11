@@ -145,6 +145,48 @@ pub fn all_schemas() -> Vec<(&'static str, schemars::Schema)> {
     ]
 }
 
+/// Canonical sample values, written to `schemas/fixtures/` so the Go and TypeScript
+/// bindings can prove they round-trip the same JSON (conformance tests).
+pub fn fixtures() -> Vec<(&'static str, serde_json::Value)> {
+    let prov = SourceProvenance {
+        provider: "mock".into(),
+        method: "address.risk".into(),
+        request_id: Some("req-0001".into()),
+        retrieved_at: "2026-01-01T00:00:00Z".into(),
+        response_sha256: Some("00".repeat(32)),
+    };
+    let risk = RiskAssessment {
+        subject: Address { chain: Chain::Ethereum, address: "0x000000000000000000000000000000000000dEaD".into() },
+        score: 87.5,
+        level: RiskLevel::High,
+        labels: vec![Label {
+            name: "mixer".into(),
+            category: "mixing".into(),
+            entity: Some("ExampleMixer".into()),
+            version: Some("2026.01".into()),
+        }],
+        sanctioned: false,
+        provenance: prov,
+    };
+    let decision = Decision {
+        verdict: Verdict::StepUp,
+        reasons: vec![Reason {
+            code: "AMOUNT_OVER_THRESHOLD".into(),
+            message: "amount exceeds step-up threshold".into(),
+        }],
+        policy_version: "2026.01.0".into(),
+        decided_at: "2026-01-01T00:00:00Z".into(),
+    };
+    vec![
+        ("risk-assessment", serde_json::to_value(risk).unwrap()),
+        ("decision", serde_json::to_value(decision).unwrap()),
+        (
+            "address-other-chain",
+            serde_json::to_value(Address { chain: Chain::Other("sui".into()), address: "0x2".into() }).unwrap(),
+        ),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -172,35 +214,4 @@ mod tests {
     fn schemas_are_generated() {
         assert!(all_schemas().len() >= 8);
     }
-}
-
-/// Canonical sample values, written to `schemas/fixtures/` so the Go and TypeScript
-/// bindings can prove they round-trip the same JSON (conformance tests).
-pub fn fixtures() -> Vec<(&'static str, serde_json::Value)> {
-    let prov = SourceProvenance {
-        provider: "mock".into(),
-        method: "address.risk".into(),
-        request_id: Some("req-0001".into()),
-        retrieved_at: "2026-01-01T00:00:00Z".into(),
-        response_sha256: Some("00".repeat(32)),
-    };
-    let risk = RiskAssessment {
-        subject: Address { chain: Chain::Ethereum, address: "0x000000000000000000000000000000000000dEaD".into() },
-        score: 87.5,
-        level: RiskLevel::High,
-        labels: vec![Label { name: "mixer".into(), category: "mixing".into(), entity: Some("ExampleMixer".into()), version: Some("2026.01".into()) }],
-        sanctioned: false,
-        provenance: prov,
-    };
-    let decision = Decision {
-        verdict: Verdict::StepUp,
-        reasons: vec![Reason { code: "AMOUNT_OVER_THRESHOLD".into(), message: "amount exceeds step-up threshold".into() }],
-        policy_version: "2026.01.0".into(),
-        decided_at: "2026-01-01T00:00:00Z".into(),
-    };
-    vec![
-        ("risk-assessment", serde_json::to_value(risk).unwrap()),
-        ("decision", serde_json::to_value(decision).unwrap()),
-        ("address-other-chain", serde_json::to_value(Address { chain: Chain::Other("sui".into()), address: "0x2".into() }).unwrap()),
-    ]
 }

@@ -3,6 +3,7 @@
 # usage: tools/build-wasm.sh <feature> <dest.wasm>...
 set -euo pipefail
 feature="$1"; shift
+export RUSTFLAGS="--remap-path-prefix=$PWD=/src --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$(rustc --print sysroot)=/rustc"
 cargo build -q -p ceg-wasm --profile wasm --target wasm32-unknown-unknown --no-default-features --features "$feature"
 src="target/wasm32-unknown-unknown/wasm/ceg_wasm.wasm"
 for dest in "$@"; do
