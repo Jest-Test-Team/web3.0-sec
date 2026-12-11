@@ -11,8 +11,7 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/Label"
-      },
-      "default": []
+      }
     },
     "confidence": {
       "description": "Provider confidence 0.0-1.0, when reported.",
@@ -28,6 +27,7 @@
   },
   "required": [
     "subject",
+    "labels",
     "provenance"
   ],
   "$defs": {

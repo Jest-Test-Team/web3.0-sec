@@ -19,8 +19,7 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/Label"
-      },
-      "default": []
+      }
     },
     "sanctioned": {
       "type": "boolean",
@@ -34,6 +33,7 @@
     "subject",
     "score",
     "level",
+    "labels",
     "provenance"
   ],
   "$defs": {

@@ -11,8 +11,7 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/BehaviorPattern"
-      },
-      "default": []
+      }
     },
     "provenance": {
       "$ref": "#/$defs/SourceProvenance"
@@ -20,6 +19,7 @@
   },
   "required": [
     "subject",
+    "patterns",
     "provenance"
   ],
   "$defs": {

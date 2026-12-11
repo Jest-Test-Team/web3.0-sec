@@ -96,7 +96,6 @@ pub struct RiskAssessment {
     /// Normalized score 0-100.
     pub score: f64,
     pub level: RiskLevel,
-    #[serde(default)]
     pub labels: Vec<Label>,
     #[serde(default)]
     pub sanctioned: bool,
@@ -107,7 +106,6 @@ pub struct RiskAssessment {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct AddressLabels {
     pub subject: Address,
-    #[serde(default)]
     pub labels: Vec<Label>,
     /// Provider confidence 0.0-1.0, when reported.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -133,7 +131,6 @@ pub struct SanctionsHit {
 pub struct SanctionsScreening {
     pub subject: Address,
     pub sanctioned: bool,
-    #[serde(default)]
     pub hits: Vec<SanctionsHit>,
     pub provenance: SourceProvenance,
 }
@@ -173,7 +170,6 @@ pub struct FlowQuery {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct FundFlow {
     pub subject: Address,
-    #[serde(default)]
     pub edges: Vec<FlowEdge>,
     pub provenance: SourceProvenance,
 }
@@ -190,7 +186,6 @@ pub struct BehaviorPattern {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct TxBehavior {
     pub subject: Address,
-    #[serde(default)]
     pub patterns: Vec<BehaviorPattern>,
     pub provenance: SourceProvenance,
 }
@@ -209,7 +204,6 @@ pub enum Verdict {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Decision {
     pub verdict: Verdict,
-    #[serde(default)]
     pub reasons: Vec<Reason>,
     /// Version of the policy or rule set that produced the decision.
     pub policy_version: String,

@@ -1,0 +1,7 @@
+[
+  {
+    "package": "packages/sdk-typescript",
+    "types": true,
+    "files": { "dataset.ts": "go/intel-sdk/providers/mock/dataset.json" }
+  }
+]

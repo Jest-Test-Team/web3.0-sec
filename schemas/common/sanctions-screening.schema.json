@@ -14,8 +14,7 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/SanctionsHit"
-      },
-      "default": []
+      }
     },
     "provenance": {
       "$ref": "#/$defs/SourceProvenance"
@@ -24,6 +23,7 @@
   "required": [
     "subject",
     "sanctioned",
+    "hits",
     "provenance"
   ],
   "$defs": {

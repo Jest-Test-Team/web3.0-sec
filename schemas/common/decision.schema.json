@@ -11,8 +11,7 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/Reason"
-      },
-      "default": []
+      }
     },
     "policy_version": {
       "description": "Version of the policy or rule set that produced the decision.",
@@ -24,6 +23,7 @@
   },
   "required": [
     "verdict",
+    "reasons",
     "policy_version",
     "decided_at"
   ],

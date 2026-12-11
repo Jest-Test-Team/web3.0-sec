@@ -1,0 +1,35 @@
+import { ProviderError, UnsupportedError } from "../errors.ts";
+import { decode, request, type HttpOptions } from "../http.ts";
+import type { Address, AddressLabels, CallOptions, FlowQuery, FundFlow, Provider, RiskAssessment, SanctionsScreening, TxBehavior } from "../types.ts";
+
+/** Calls any server implementing the ChainEvidence Guard Intelligence API (mock server or gateway). */
+export class CegHttpProvider implements Provider {
+  readonly name = "ceghttp";
+  private readonly http: HttpOptions;
+
+  constructor(opts: { baseUrl: string; apiKey?: string; fetch?: typeof fetch }) {
+    this.http = { provider: "ceghttp", baseUrl: opts.baseUrl, fetch: opts.fetch, headers: opts.apiKey ? { "x-api-key": opts.apiKey } : {} };
+  }
+
+  supports(): boolean {
+    return true;
+  }
+
+  private async get<T>(a: Address, op: string, o: CallOptions, query?: Record<string, number | undefined>): Promise<T> {
+    try {
+      const r = await request(this.http, "GET", `/v1/addresses/${encodeURIComponent(a.chain)}/${encodeURIComponent(a.address)}/${op}`, { query, requestId: o.requestId, signal: o.signal });
+      return decode<T>(r).data;
+    } catch (e) {
+      if (e instanceof ProviderError && e.status === 422) throw new UnsupportedError(e.message);
+      throw e;
+    }
+  }
+
+  riskScore(a: Address, o: CallOptions): Promise<RiskAssessment> { return this.get(a, "risk", o); }
+  labels(a: Address, o: CallOptions): Promise<AddressLabels> { return this.get(a, "labels", o); }
+  sanctions(a: Address, o: CallOptions): Promise<SanctionsScreening> { return this.get(a, "sanctions", o); }
+  behavior(a: Address, o: CallOptions): Promise<TxBehavior> { return this.get(a, "behavior", o); }
+  fundFlow(a: Address, q: FlowQuery, o: CallOptions): Promise<FundFlow> {
+    return this.get(a, "fund-flow", o, { from_ts: q.from_ts ?? undefined, to_ts: q.to_ts ?? undefined, depth: q.depth ?? undefined, limit: q.limit ?? undefined });
+  }
+}

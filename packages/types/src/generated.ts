@@ -11,7 +11,7 @@ export type Chain = (("ethereum" | "bitcoin" | "tron" | "polygon" | "arbitrum" |
  */
 export interface AddressLabels {
 subject: Address
-labels?: Label[]
+labels: Label[]
 /**
  * Provider confidence 0.0-1.0, when reported.
  */
@@ -77,7 +77,7 @@ export type Verdict = ("allow" | "deny" | "review" | "step_up")
  */
 export interface Decision {
 verdict: Verdict
-reasons?: Reason[]
+reasons: Reason[]
 /**
  * Version of the policy or rule set that produced the decision.
  */
@@ -99,7 +99,7 @@ limit?: (number | null)
 }
 export interface FundFlow {
 subject: Address
-edges?: FlowEdge[]
+edges: FlowEdge[]
 provenance: SourceProvenance
 }
 /**
@@ -138,7 +138,7 @@ subject: Address
  */
 score: number
 level: RiskLevel
-labels?: Label[]
+labels: Label[]
 sanctioned?: boolean
 provenance: SourceProvenance
 }
@@ -148,7 +148,7 @@ provenance: SourceProvenance
 export interface SanctionsScreening {
 subject: Address
 sanctioned: boolean
-hits?: SanctionsHit[]
+hits: SanctionsHit[]
 provenance: SourceProvenance
 }
 /**
@@ -174,7 +174,7 @@ list_version?: (string | null)
  */
 export interface TxBehavior {
 subject: Address
-patterns?: BehaviorPattern[]
+patterns: BehaviorPattern[]
 provenance: SourceProvenance
 }
 /**
