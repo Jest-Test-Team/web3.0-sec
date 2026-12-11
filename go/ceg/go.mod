@@ -7,3 +7,8 @@ require (
 	github.com/Jest-Test-Team/web3.0-sec/go/evidence v0.1.0
 	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.0
 )
+
+require (
+	github.com/tetratelabs/wazero v1.12.0 // indirect
+	golang.org/x/sys v0.44.0 // indirect
+)
