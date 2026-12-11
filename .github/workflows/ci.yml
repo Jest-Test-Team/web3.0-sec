@@ -95,5 +95,4 @@ jobs:
       - name: rebuilt wasm modules match committed copies
         run: |
           make wasm
-          tools/build-all-wasm.sh
           git diff --exit-code -- '*.wasm' '**/_generated/**'

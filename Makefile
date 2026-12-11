@@ -22,7 +22,7 @@ codegen-check: codegen
 	node tools/vendor-wasm-host.ts --check
 
 wasm:
-	tools/build-wasm.sh core go/wasmhost/testdata/core.wasm packages/wasm-host/test/core.wasm
+	tools/build-all-wasm.sh
 
 infra-up:
 	$(COMPOSE) up -d --build --wait
