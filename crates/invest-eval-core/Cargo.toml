@@ -1,0 +1,29 @@
+[package]
+name = "crypto-invest-eval"
+description = "Benchmark for AI agents doing blockchain investigations: seeded ground-truth laundering scenarios, a tool world, and scoring for hallucination, attribution, fund conservation, temporal and graph reasoning, evidence grounding, prompt injection, tool authorization, reproducibility and cost"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["ai-evaluation", "benchmark", "blockchain", "forensics", "llm"]
+categories = ["development-tools::testing", "cryptography::cryptocurrencies", "command-line-utilities"]
+
+[features]
+default = []
+cli = ["dep:clap"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+ceg-jcs = { path = "../ceg-jcs", version = "0.1.0" }
+sha2 = "0.11"
+hex = "0.4"
+clap = { version = "4", features = ["derive"], optional = true }
+
+[[bin]]
+name = "crypto-invest-eval"
+path = "src/bin/cli.rs"
+required-features = ["cli"]
