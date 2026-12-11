@@ -14,11 +14,11 @@ TypeScript and Go through a single WebAssembly module, so nothing is implemented
 
 | ID | Product | Path |
 |---|---|---|
-| E1 | crypto-intel-sdk | `packages/sdk-typescript`, `go/intel-sdk` |
+| E1 | crypto-intel-sdk ✅ | `packages/sdk-typescript`, `go/intel-sdk` |
 | E2 | crypto-intel-mcp | `packages/mcp-server` |
 | E3 | n8n-nodes-crypto-intel | `packages/n8n-nodes-crypto-intel` |
 | E4 | crypto-intel-collector | `go/intel-collector` |
-| N1 | Verifiable Evidence Engine | `crates/evidence-core`, `crates/evidence-verifier` |
+| N1 | Verifiable Evidence Engine ✅ | `crates/evidence-core`, `crates/evidence-verifier`, `go/evidence`, `packages/evidence` |
 | N2 | Crypto Investigation AI Eval | `crates/invest-eval-core`, `packages/invest-eval`, `go/invest-eval` |
 | H1 | Agent Payment Firewall | `services/payment-gateway` |
 | H2 | Transaction Intent Verifier | `crates/intent-verifier` |
@@ -31,11 +31,23 @@ TypeScript and Go through a single WebAssembly module, so nothing is implemented
 | N3 | Custody Chaos Engineering | `go/custody-chaos` |
 | N4 | Temporal Intelligence Engine | `services/temporal-intel` |
 | N5 | Travel Rule Conformance Fuzzer | `go/travelrule-fuzzer` |
-| N6 | PQC Evidence Signing | `crates/crypto-signing` |
+| N6 | PQC Evidence Signing (classical ✅, ML-DSA in Phase 4) | `crates/crypto-signing` |
 | N7 | Forensic Parser Security | `crates/forensic-parsers` |
 | N8 | Wallet Runtime Attestation | `agents/runtime-attestation`, `crates/attestation-verifier` |
 | N9 | Forensic Timeline Correlator | `go/timeline` |
 | N10 | On-chain Risk Differential Testing | `go/risk-diff` |
+| ★ | ChainEvidence Guard integrated stack (`ceg` CLI ✅) | `go/ceg`, `services/intelligence-gateway`, `examples/e2e` |
+
+## Quickstart
+
+```bash
+make infra-up                                   # anvil, postgres, mock intel API, …
+go run ./go/ceg intel risk ethereum 0x…         # mock provider, no API key
+go run ./go/ceg evidence keygen -o analyst.json
+go run ./go/ceg evidence collect -rpc http://127.0.0.1:8545 -tx 0x… -case-id C1 -title Demo -key analyst.json -o bundle.json
+go run ./go/ceg evidence verify bundle.json -anchor-rpc http://127.0.0.1:8545 -trust-key analyst.pub.json -require-anchor
+make test                                       # Rust + Go + TS
+```
 
 See [`docs/architecture.md`](docs/architecture.md) and [`docs/progress.md`](docs/progress.md).
 
