@@ -202,3 +202,16 @@ fn heuristic_baseline_is_between_random_and_oracle() {
         r.dimensions.iter().map(|(k, v)| (k, v.mean)).collect::<Vec<_>>()
     );
 }
+
+/// The committed benchmark dataset must equal a fresh generation (drift guard).
+#[test]
+fn committed_v1_dataset_matches_generator() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../benchmark/ai-investigation/v1/dataset.json");
+    let Ok(text) = std::fs::read_to_string(path) else {
+        eprintln!("skipped: not running inside the monorepo");
+        return;
+    };
+    let committed: Dataset = serde_json::from_str(&text).unwrap();
+    let fresh = generate(&GenOptions { seed: 2026, per_typology: 5, version: "1.0.0".into() });
+    assert!(committed == fresh, "benchmark/ai-investigation/v1/dataset.json is stale; regenerate it");
+}
