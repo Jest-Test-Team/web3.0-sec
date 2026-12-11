@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chain",
+  "description": "Supported chain families and networks. `Other` keeps the model open for new chains.",
+  "anyOf": [
+    {
+      "type": "string",
+      "enum": [
+        "ethereum",
+        "bitcoin",
+        "tron",
+        "polygon",
+        "arbitrum",
+        "optimism",
+        "base",
+        "bsc",
+        "solana"
+      ]
+    },
+    {
+      "type": "string"
+    }
+  ]
+}

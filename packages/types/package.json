@@ -1,0 +1,16 @@
+{
+  "name": "@chain-evidence-guard/types",
+  "version": "0.1.0",
+  "description": "Shared TypeScript types for ChainEvidence Guard, generated from JSON Schema",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/Jest-Test-Team/web3.0-sec.git", "directory": "packages/types" },
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test"
+  }
+}

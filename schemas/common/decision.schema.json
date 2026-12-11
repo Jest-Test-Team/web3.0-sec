@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Decision",
+  "description": "A decision with machine-readable reasons; produced by firewall, intent and policy engines.",
+  "type": "object",
+  "properties": {
+    "verdict": {
+      "$ref": "#/$defs/Verdict"
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Reason"
+      },
+      "default": []
+    },
+    "policy_version": {
+      "description": "Version of the policy or rule set that produced the decision.",
+      "type": "string"
+    },
+    "decided_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "verdict",
+    "policy_version",
+    "decided_at"
+  ],
+  "$defs": {
+    "Verdict": {
+      "description": "Outcome of a policy or security decision.",
+      "type": "string",
+      "enum": [
+        "allow",
+        "deny",
+        "review",
+        "step_up"
+      ]
+    },
+    "Reason": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ]
+    }
+  }
+}

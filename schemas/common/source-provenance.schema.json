@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SourceProvenance",
+  "description": "Where a piece of data came from and how it was obtained (provenance).",
+  "type": "object",
+  "properties": {
+    "provider": {
+      "description": "Provider identifier, e.g. `mock`, `ethereum-rpc`, `bcs`.",
+      "type": "string"
+    },
+    "method": {
+      "description": "Endpoint or method used, e.g. `eth_getTransactionReceipt`.",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "Provider request ID, when the provider returns one.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "retrieved_at": {
+      "description": "RFC 3339 time the data was retrieved.",
+      "type": "string"
+    },
+    "response_sha256": {
+      "description": "SHA-256 (hex) of the raw response body, when available.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "provider",
+    "method",
+    "retrieved_at"
+  ]
+}
