@@ -1,0 +1,23 @@
+# private notes
+.ignore/
+.DS_Store
+# rust
+target/
+# node
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+# go
+/bin/
+*.test
+*.out
+# env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# local data
+.data/
+reports/out/
