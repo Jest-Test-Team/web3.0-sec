@@ -212,7 +212,83 @@ fn manifest_from_dir() {
 fn registry_metadata() {
     for a in Algorithm::ALL {
         let i = a.info();
-        assert!(!i.quantum_safe);
+        assert_eq!(i.quantum_safe, a.is_quantum_safe());
         assert_eq!(serde_json::to_value(a).unwrap(), serde_json::json!(a.as_str()));
+        assert_eq!(Algorithm::parse(a.as_str()), Some(*a));
+        // Declared sizes match real keys and signatures.
+        let k = key(*a, 5);
+        assert_eq!(k.verifying_key().to_bytes().len(), i.public_key_bytes, "{a} public key size");
+        let s = sign(&k, "ctx", b"m").unwrap();
+        assert_eq!(b64::decode(&s.sig).unwrap().len(), i.signature_bytes, "{a} signature size");
     }
+}
+
+#[test]
+fn pq_key_files_round_trip_and_reject_tampering() {
+    for alg in [Algorithm::MlDsa65, Algorithm::MlDsa65Ed25519] {
+        let k = key(alg, 11);
+        let kf = k.to_key_file();
+        assert_eq!(b64::decode(kf.secret.as_ref().unwrap()).unwrap().len(), 32, "compact seed secret");
+        let k2 = kf.signing_key().unwrap();
+        assert_eq!(k2.kid(), k.kid());
+        let s = sign(&k2, "ctx", b"m").unwrap();
+        verify(&kf.verifying_key().unwrap(), "ctx", b"m", &s).unwrap();
+        // Wrong secret for the public key is refused.
+        let mut other = kf.clone();
+        other.secret = key(alg, 12).to_key_file().secret;
+        assert!(other.signing_key().is_err());
+        // Truncated public key is refused.
+        let mut pk = b64::decode(&kf.public).unwrap();
+        pk.pop();
+        assert!(VerifyingKey::from_bytes(alg, &pk).is_err());
+        // Algorithm confusion: an ML-DSA signature relabelled as composite fails.
+        let mut confused = s.clone();
+        confused.alg = if alg == Algorithm::MlDsa65 { Algorithm::MlDsa65Ed25519 } else { Algorithm::MlDsa65 };
+        assert!(verify(&kf.verifying_key().unwrap(), "ctx", b"m", &confused).is_err());
+    }
+}
+
+#[test]
+fn staged_migration_policies() {
+    use ceg_signing::migration::{Plan, Stage};
+    let ed = key(Algorithm::Ed25519, 1);
+    let ml = key(Algorithm::MlDsa65, 2);
+    let comp = key(Algorithm::MlDsa65Ed25519, 3);
+    let mut trust = TrustStore::new();
+    for (k, n) in [(&ed, "ed"), (&ml, "ml"), (&comp, "composite")] {
+        trust.add(&k.to_key_file(), n).unwrap();
+    }
+    let p = b"evidence";
+    let s = |k: &SigningKey| sign(k, "evidence-bundle", p).unwrap();
+    let ok = |sigs: &[Signature], st: Stage| trust.verify_set("evidence-bundle", p, sigs, &st.policy()).ok;
+
+    // Classical: anything valid.
+    assert!(ok(&[s(&ed)], Stage::Classical));
+    assert!(ok(&[s(&comp)], Stage::Classical));
+    // Hybrid: classical-only and PQ-only are refused; dual signatures or the composite pass.
+    assert!(!ok(&[s(&ed)], Stage::Hybrid));
+    assert!(!ok(&[s(&ml)], Stage::Hybrid));
+    assert!(ok(&[s(&ed), s(&ml)], Stage::Hybrid));
+    assert!(ok(&[s(&comp)], Stage::Hybrid));
+    // A forged (invalid) PQ half does not satisfy hybrid.
+    let mut forged = s(&ml);
+    forged.sig = s(&comp).sig;
+    assert!(!ok(&[s(&ed), forged], Stage::Hybrid));
+    // Post-quantum: classical signatures are not even counted.
+    assert!(!ok(&[s(&ed)], Stage::PostQuantum));
+    assert!(ok(&[s(&ml)], Stage::PostQuantum));
+    assert!(ok(&[s(&ed), s(&comp)], Stage::PostQuantum));
+
+    // Timeline: old evidence keeps verifying under the policy of its own time.
+    let plan = Plan {
+        stages: vec![
+            ("2027-01-01T00:00:00Z".into(), Stage::Hybrid),
+            ("2029-01-01T00:00:00Z".into(), Stage::PostQuantum),
+        ],
+    };
+    assert_eq!(plan.stage_at("2026-06-01T00:00:00Z"), Stage::Classical);
+    assert_eq!(plan.stage_at("2027-01-01T00:00:00Z"), Stage::Hybrid);
+    assert_eq!(plan.stage_at("2030-01-01T00:00:00Z"), Stage::PostQuantum);
+    assert!(trust.verify_set("evidence-bundle", p, &[s(&ed)], &plan.policy_at("2026-06-01T00:00:00Z")).ok);
+    assert!(!trust.verify_set("evidence-bundle", p, &[s(&ed)], &plan.policy_at("2028-06-01T00:00:00Z")).ok);
 }

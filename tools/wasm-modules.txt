@@ -4,3 +4,4 @@ evidence go/evidence/evidence.wasm
 eval go/invest-eval/invest-eval.wasm
 intent go/intent/intent.wasm
 policy go/travelrule/travelrule.wasm
+signing go/signing/signing.wasm

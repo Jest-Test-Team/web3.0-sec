@@ -46,6 +46,9 @@ enum Cmd {
         /// Require a valid signature of this algorithm (repeatable).
         #[arg(long = "require-alg")]
         require_alg: Vec<String>,
+        /// Migration stage policy: classical, hybrid or post-quantum.
+        #[arg(long)]
+        stage: Option<String>,
     },
     /// Build and sign a manifest of every file under a directory.
     ManifestSign {
@@ -68,13 +71,26 @@ enum Cmd {
         min: usize,
         #[arg(long = "require-alg")]
         require_alg: Vec<String>,
+        /// Migration stage policy: classical, hybrid or post-quantum.
+        #[arg(long)]
+        stage: Option<String>,
     },
     /// List supported algorithms and their status.
     Algorithms,
 }
 
 fn parse_alg(s: &str) -> Result<Algorithm, String> {
-    serde_json::from_value(serde_json::Value::String(s.into())).map_err(|_| format!("unknown algorithm {s}"))
+    Algorithm::parse(s).ok_or_else(|| {
+        format!(
+            "unknown algorithm {s} (known: {})",
+            Algorithm::ALL.iter().map(|a| a.as_str()).collect::<Vec<_>>().join(", ")
+        )
+    })
+}
+
+fn parse_stage(s: &str) -> Result<migration::Stage, String> {
+    serde_json::from_value(serde_json::Value::String(s.into()))
+        .map_err(|_| format!("unknown stage {s} (classical, hybrid, post-quantum)"))
 }
 
 fn load_key(p: &PathBuf) -> Result<KeyFile, String> {
@@ -89,11 +105,15 @@ fn trust_store(paths: &[PathBuf]) -> Result<TrustStore, String> {
     Ok(t)
 }
 
-fn policy(min: usize, req: &[String]) -> Result<VerifyPolicy, String> {
+fn policy(min: usize, req: &[String], stage: Option<&str>) -> Result<VerifyPolicy, String> {
+    let base = match stage {
+        Some(s) => parse_stage(s)?.policy(),
+        None => VerifyPolicy::default(),
+    };
     Ok(VerifyPolicy {
         min_signatures: min,
         required_algorithms: req.iter().map(|s| parse_alg(s)).collect::<Result<_, _>>()?,
-        ..Default::default()
+        ..base
     })
 }
 
@@ -135,11 +155,12 @@ fn run(cli: Cli) -> Result<bool, String> {
             }
             fs::write(&out, serde_json::to_vec_pretty(&sigs).unwrap()).map_err(|x| x.to_string())?;
         }
-        Cmd::Verify { trust, context, file, sig, min, require_alg } => {
+        Cmd::Verify { trust, context, file, sig, min, require_alg, stage } => {
             let data = fs::read(&file).map_err(|x| x.to_string())?;
             let sigs: Vec<Signature> =
                 serde_json::from_slice(&fs::read(&sig).map_err(|x| x.to_string())?).map_err(|x| x.to_string())?;
-            let r = trust_store(&trust)?.verify_set(&context, &data, &sigs, &policy(min, &require_alg)?);
+            let r =
+                trust_store(&trust)?.verify_set(&context, &data, &sigs, &policy(min, &require_alg, stage.as_deref())?);
             println!("{}", serde_json::to_string_pretty(&r).unwrap());
             return Ok(r.ok);
         }
@@ -150,10 +171,10 @@ fn run(cli: Cli) -> Result<bool, String> {
             fs::write(&out, serde_json::to_vec_pretty(&sm).unwrap()).map_err(|x| x.to_string())?;
             println!("{} files signed by {} key(s)", sm.manifest.files.len(), sm.signatures.len());
         }
-        Cmd::ManifestVerify { dir, manifest, trust, min, require_alg } => {
+        Cmd::ManifestVerify { dir, manifest, trust, min, require_alg, stage } => {
             let sm: SignedManifest =
                 serde_json::from_slice(&fs::read(&manifest).map_err(|x| x.to_string())?).map_err(|x| x.to_string())?;
-            let report = sm.verify(&trust_store(&trust)?, &policy(min, &require_alg)?).map_err(e)?;
+            let report = sm.verify(&trust_store(&trust)?, &policy(min, &require_alg, stage.as_deref())?).map_err(e)?;
             let diff = sm.manifest.diff(&manifest::scan(&dir).map_err(e)?);
             let ok = report.ok && diff.is_clean();
             println!(

@@ -31,7 +31,7 @@ TypeScript and Go through a single WebAssembly module, so nothing is implemented
 | N3 | Custody Chaos Engineering | `go/custody-chaos` |
 | N4 | Temporal Intelligence Engine | `services/temporal-intel` |
 | N5 | Travel Rule Conformance Fuzzer | `go/travelrule-fuzzer` |
-| N6 | PQC Evidence Signing (classical ✅, ML-DSA in Phase 4) | `crates/crypto-signing` |
+| N6 | PQC Evidence Signing ✅ | `crates/crypto-signing`, `go/signing`, `packages/signing` |
 | N7 | Forensic Parser Security | `crates/forensic-parsers` |
 | N8 | Wallet Runtime Attestation | `agents/runtime-attestation`, `crates/attestation-verifier` |
 | N9 | Forensic Timeline Correlator | `go/timeline` |
@@ -53,6 +53,7 @@ go run ./go/ceg siem -demo -format cef                     # H3: ten Web3 detect
 docker compose -f deploy/compose/soc-demo.yml up -d --build   # H3 SOC dashboard (Grafana + OpenSearch)
 go run ./go/ceg intent verify go/intent/examples/permit-phishing-request.json   # H2: exit 3, PERMIT_SIGNATURE
 go run ./go/ceg travelrule decide go/travelrule/examples/transfer-sanctioned.json   # H8: exit 4, REJECT
+go run ./go/ceg sign keygen -alg ml-dsa-65+ed25519 -out pq.json   # N6: post-quantum hybrid key
 npx crypto-investigation-mcp --cases-dir ./cases --key analyst.json   # H5 over E2 + N1 (MCP, stdio)
 make test                                       # Rust + Go + TS
 ```

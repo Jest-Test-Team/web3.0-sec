@@ -1,5 +1,6 @@
 //! Keys: deterministic derivation from a 32-byte seed, key IDs and a portable JSON key file format.
 
+use crate::pq::{CompositeSk, CompositeVk, MlSk, MlVk};
 use crate::{Algorithm, Error, b64};
 use ed25519_dalek::Signer as _;
 use serde::{Deserialize, Serialize};
@@ -10,14 +11,26 @@ use zeroize::Zeroizing;
 pub enum SigningKey {
     Ed25519(ed25519_dalek::SigningKey),
     EcdsaP256(p256::ecdsa::SigningKey),
+    MlDsa65(Box<MlSk>),
+    MlDsa65Ed25519(Box<CompositeSk>),
 }
 
 /// A public verification key.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub enum VerifyingKey {
     Ed25519(ed25519_dalek::VerifyingKey),
     EcdsaP256(p256::ecdsa::VerifyingKey),
+    MlDsa65(Box<MlVk>),
+    MlDsa65Ed25519(Box<CompositeVk>),
 }
+
+impl PartialEq for VerifyingKey {
+    fn eq(&self, other: &Self) -> bool {
+        self.algorithm() == other.algorithm() && self.to_bytes() == other.to_bytes()
+    }
+}
+
+impl Eq for VerifyingKey {}
 
 impl SigningKey {
     /// Derive a key from 32 bytes of seed material (from a CSPRNG or a KMS/HSM-wrapped secret).
@@ -38,6 +51,8 @@ impl SigningKey {
                 }
                 Err(Error::InvalidKey("could not derive P-256 scalar".into()))
             }
+            Algorithm::MlDsa65 => Ok(SigningKey::MlDsa65(Box::new(MlSk::from_seed(seed)))),
+            Algorithm::MlDsa65Ed25519 => Ok(SigningKey::MlDsa65Ed25519(Box::new(CompositeSk::from_seed(seed)))),
         }
     }
 
@@ -53,6 +68,8 @@ impl SigningKey {
         match self {
             SigningKey::Ed25519(_) => Algorithm::Ed25519,
             SigningKey::EcdsaP256(_) => Algorithm::EcdsaP256Sha256,
+            SigningKey::MlDsa65(_) => Algorithm::MlDsa65,
+            SigningKey::MlDsa65Ed25519(_) => Algorithm::MlDsa65Ed25519,
         }
     }
 
@@ -60,6 +77,8 @@ impl SigningKey {
         match self {
             SigningKey::Ed25519(k) => VerifyingKey::Ed25519(k.verifying_key()),
             SigningKey::EcdsaP256(k) => VerifyingKey::EcdsaP256(*k.verifying_key()),
+            SigningKey::MlDsa65(k) => VerifyingKey::MlDsa65(Box::new(k.verifying_key())),
+            SigningKey::MlDsa65Ed25519(k) => VerifyingKey::MlDsa65Ed25519(Box::new(k.verifying_key())),
         }
     }
 
@@ -76,6 +95,9 @@ impl SigningKey {
                 // emit canonical low-S signatures; verification rejects high-S twins
                 s.normalize_s().to_bytes().to_vec()
             }
+            // The CEG preimage already carries the domain-separation context.
+            SigningKey::MlDsa65(k) => k.sign(msg, b""),
+            SigningKey::MlDsa65Ed25519(k) => k.sign(msg),
         }
     }
 
@@ -83,6 +105,8 @@ impl SigningKey {
         match self {
             SigningKey::Ed25519(k) => Zeroizing::new(k.to_bytes().to_vec()),
             SigningKey::EcdsaP256(k) => Zeroizing::new(k.to_bytes().to_vec()),
+            SigningKey::MlDsa65(k) => Zeroizing::new(k.seed.to_vec()),
+            SigningKey::MlDsa65Ed25519(k) => Zeroizing::new(k.seed.to_vec()),
         }
     }
 
@@ -99,14 +123,19 @@ impl VerifyingKey {
         match self {
             VerifyingKey::Ed25519(_) => Algorithm::Ed25519,
             VerifyingKey::EcdsaP256(_) => Algorithm::EcdsaP256Sha256,
+            VerifyingKey::MlDsa65(_) => Algorithm::MlDsa65,
+            VerifyingKey::MlDsa65Ed25519(_) => Algorithm::MlDsa65Ed25519,
         }
     }
 
-    /// Public key bytes (Ed25519: 32 bytes; P-256: 33-byte compressed SEC1).
+    /// Public key bytes (Ed25519: 32; P-256: 33-byte compressed SEC1; ML-DSA-65: 1952 (FIPS 204
+    /// pkEncode); composite: ML-DSA-65 || Ed25519, 1984).
     pub fn to_bytes(&self) -> Vec<u8> {
         match self {
             VerifyingKey::Ed25519(k) => k.to_bytes().to_vec(),
             VerifyingKey::EcdsaP256(k) => k.to_sec1_point(true).as_bytes().to_vec(),
+            VerifyingKey::MlDsa65(k) => crate::pq::mldsa_vk_bytes(k),
+            VerifyingKey::MlDsa65Ed25519(k) => k.to_bytes(),
         }
     }
 
@@ -122,6 +151,8 @@ impl VerifyingKey {
             Algorithm::EcdsaP256Sha256 => p256::ecdsa::VerifyingKey::from_sec1_bytes(b)
                 .map(VerifyingKey::EcdsaP256)
                 .map_err(|e| Error::InvalidKey(e.to_string())),
+            Algorithm::MlDsa65 => Ok(VerifyingKey::MlDsa65(Box::new(crate::pq::mldsa_vk_from_bytes(b)?))),
+            Algorithm::MlDsa65Ed25519 => Ok(VerifyingKey::MlDsa65Ed25519(Box::new(CompositeVk::from_bytes(b)?))),
         }
     }
 
@@ -148,6 +179,8 @@ impl VerifyingKey {
                 }
                 p256::ecdsa::signature::Verifier::verify(k, msg, &s).is_ok()
             }
+            VerifyingKey::MlDsa65(k) => crate::pq::mldsa_verify(k, msg, b"", sig),
+            VerifyingKey::MlDsa65Ed25519(k) => k.verify(msg, sig),
         }
     }
 
@@ -163,7 +196,8 @@ pub struct KeyFile {
     pub kid: String,
     /// base64url public key.
     pub public: String,
-    /// base64url secret (Ed25519 seed or P-256 scalar).
+    /// base64url secret (Ed25519 seed, P-256 scalar, ML-DSA-65 FIPS 204 seed ξ, or the composite
+    /// master seed).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret: Option<String>,
 }
@@ -192,6 +226,15 @@ impl KeyFile {
             Algorithm::EcdsaP256Sha256 => SigningKey::EcdsaP256(
                 p256::ecdsa::SigningKey::from_slice(&secret).map_err(|e| Error::InvalidKey(e.to_string()))?,
             ),
+            Algorithm::MlDsa65 | Algorithm::MlDsa65Ed25519 => {
+                let arr: Zeroizing<[u8; 32]> = Zeroizing::new(
+                    secret
+                        .as_slice()
+                        .try_into()
+                        .map_err(|_| Error::InvalidKey(format!("{} secret must be a 32-byte seed", self.alg)))?,
+                );
+                SigningKey::from_seed(self.alg, &arr)?
+            }
         };
         if sk.verifying_key() != self.verifying_key()? {
             return Err(Error::InvalidKey("secret does not match public key".into()));

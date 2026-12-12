@@ -86,7 +86,7 @@ type module struct{ code, name, status, cmd string }
 var modules = []module{
 	{"E1", "crypto-intel-sdk", "available", "ceg intel"},
 	{"N1", "Verifiable Evidence Engine", "available", "ceg evidence"},
-	{"N6", "PQC Evidence Signing (classical)", "available", "ceg evidence keygen / ceg-sign"},
+	{"N6", "PQC Evidence Signing (ML-DSA-65 hybrid)", "available", "ceg sign / ceg-sign / ceg-sign-js"},
 	{"N2", "Crypto Investigation AI Eval", "available", "ceg eval"},
 	{"E2", "crypto-intel-mcp (MCP server)", "available", "npx crypto-intel-mcp"},
 	{"H5", "Blockchain Investigation MCP", "available", "npx crypto-investigation-mcp"},

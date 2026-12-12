@@ -101,6 +101,8 @@ importers:
 
   packages/sdk-typescript: {}
 
+  packages/signing: {}
+
   packages/types: {}
 
   packages/wasm-host: {}

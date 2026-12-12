@@ -7,12 +7,16 @@
 //! - **Signature sets and trust policies** (minimum signatures, required algorithms, validity
 //!   windows, revocation) allow hybrid classical + post-quantum signing and gradual algorithm
 //!   migration.
+//! - **Post-quantum:** ML-DSA-65 (FIPS 204) and an ML-DSA-65 + Ed25519 composite. See [`migration`]
+//!   for staged classical -> hybrid -> post-quantum trust policies.
 //! - **Manifests** cover files (software releases, agent binaries, evidence exports).
 
 mod alg;
 mod error;
 mod keys;
 pub mod manifest;
+pub mod migration;
+mod pq;
 mod sig;
 mod trust;
 

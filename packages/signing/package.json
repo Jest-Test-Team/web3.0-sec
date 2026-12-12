@@ -1,0 +1,64 @@
+{
+  "name": "ceg-signing",
+  "version": "0.1.0",
+  "description": "Crypto-agile, post-quantum-ready signing for evidence, audit logs and releases: ML-DSA-65 (FIPS 204), an ML-DSA-65 + Ed25519 composite, Ed25519 and ECDSA P-256, with domain separation, trust policies, staged classical-to-post-quantum migration and signed file manifests. Zero dependencies (Rust core as embedded WASM).",
+  "keywords": [
+    "post-quantum",
+    "ml-dsa",
+    "fips-204",
+    "pqc",
+    "ed25519",
+    "hybrid-signatures",
+    "signing",
+    "sbom",
+    "release-signing",
+    "forensics",
+    "chain-evidence-guard"
+  ],
+  "license": "Apache-2.0",
+  "author": "ChainEvidence Guard contributors",
+  "homepage": "https://github.com/Jest-Test-Team/web3.0-sec/tree/main/packages/signing#readme",
+  "bugs": "https://github.com/Jest-Test-Team/web3.0-sec/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jest-Test-Team/web3.0-sec.git",
+    "directory": "packages/signing"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "ceg-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "ceg-source": "./src/node.ts",
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ceg-sign-js": "./dist/bin/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/_generated/module.wasm.js.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepack": "pnpm run build"
+  }
+}
