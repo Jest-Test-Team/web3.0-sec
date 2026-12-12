@@ -20,9 +20,9 @@ cli = ["rfc3161", "dep:clap", "dep:ureq", "ceg-signing/os-rng"]
 serde.workspace = true
 serde_json.workspace = true
 ceg-types.workspace = true
-ceg-jcs = { path = "../ceg-jcs", version = "0.1.0" }
-ceg-signing = { path = "../crypto-signing", version = "0.1.0", default-features = false }
-ceg-evidence = { path = "../evidence-core", version = "0.1.0" }
+ceg-jcs = { path = "../ceg-jcs", version = "0.1.1" }
+ceg-signing = { path = "../crypto-signing", version = "0.1.1", default-features = false }
+ceg-evidence = { path = "../evidence-core", version = "0.1.1" }
 sha2 = "0.11"
 hex = "0.4"
 base64 = "0.23"

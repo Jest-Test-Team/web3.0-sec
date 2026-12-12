@@ -1,6 +1,6 @@
 {
   "name": "ceg-intent",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Transaction intent verifier for wallets and agents: EIP-712 hashing and validation, ERC-7730 clear-signing rendering and lint, calldata decoding (Safe, multicall), proxy resolution, simulation asset diffs, intent-vs-payload checks and signed approvals bound to the payload hash. Zero dependencies (Rust core as embedded WASM).",
   "keywords": [
     "ethereum",

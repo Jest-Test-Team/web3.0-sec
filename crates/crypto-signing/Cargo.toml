@@ -22,7 +22,7 @@ cli = ["os-rng", "fs", "dep:clap"]
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
-ceg-jcs = { path = "../ceg-jcs", version = "0.1.0" }
+ceg-jcs = { path = "../ceg-jcs", version = "0.1.1" }
 ed25519-dalek = { version = "3", default-features = false, features = ["zeroize", "alloc"] }
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "alloc"] }
 sha2 = "0.11"

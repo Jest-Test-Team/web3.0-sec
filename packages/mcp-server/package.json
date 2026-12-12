@@ -1,6 +1,6 @@
 {
   "name": "crypto-intel-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read-only MCP server for blockchain intelligence (address risk, labels, sanctions, fund flow, behaviour) with per-tool authorization, query budgets and an API credit guard. Mock provider by default.",
   "keywords": ["mcp", "model-context-protocol", "mcp-server", "blockchain", "crypto", "aml", "kyt", "sanctions", "ai-agent", "chain-evidence-guard"],
   "license": "Apache-2.0",
@@ -26,6 +26,6 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "crypto-intel-sdk": "workspace:^0.1.0"
+    "crypto-intel-sdk": "workspace:^0.1.1"
   }
 }

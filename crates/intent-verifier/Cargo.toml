@@ -20,8 +20,8 @@ cli = ["rpc", "ceg-signing/os-rng", "ceg-signing/fs", "dep:clap"]
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
-ceg-jcs = { path = "../ceg-jcs", version = "0.1.0" }
-ceg-signing = { path = "../crypto-signing", version = "0.1.0", default-features = false }
+ceg-jcs = { path = "../ceg-jcs", version = "0.1.1" }
+ceg-signing = { path = "../crypto-signing", version = "0.1.1", default-features = false }
 sha3 = "0.12"
 sha2 = "0.11"
 hex = "0.4"
