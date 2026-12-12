@@ -60,8 +60,11 @@ def public_probe(revision, sha=None, hint=""):
         }
 
         def probe(module):
-            direct = download(module, revision, {**env, "GOMODCACHE": f"{scratch}/direct", "GOPROXY": "direct"})
-            proxy = download(module, revision, {**env, "GOMODCACHE": f"{scratch}/proxy", "GOPROXY": PROXY})
+            # Each module gets its own caches: parallel direct downloads that share one VCS cache
+            # race on `git fetch --unshallow` ("shallow file has changed since we read it").
+            cache = f"{scratch}/{module.replace('/', '_')}"
+            direct = download(module, revision, {**env, "GOMODCACHE": f"{cache}/direct", "GOPROXY": "direct"})
+            proxy = download(module, revision, {**env, "GOMODCACHE": f"{cache}/proxy", "GOPROXY": PROXY})
             need(direct["Origin"]["Hash"] == (sha or revision)
                  and direct["Origin"]["Subdir"] == module, f"{module}: unexpected direct source")
             if sha:
