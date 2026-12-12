@@ -1,15 +1,19 @@
-[rules]
-  # Built-in rules are used by default; this file adds repo-specific allow/deny.
+# Gitleaks secret-scanning config (used by the secrets-gitleaks job in .github/workflows/ci-sec-check.yml).
+title = "ChainEvidence Guard secret scanning"
+
+# Keep gitleaks' built-in rules and add repo-specific ones.
+[extend]
+useDefault = true
 
 [[rules]]
 id = "ceg-demo-token"
 description = "Detect the intentional demo placeholder token (SECURITY-DEMO)."
 regex = '''demo-placeholder-token-do-not-use-in-production'''
-secretGroup = 1
+# The demo token is intentionally present in security-test/src; the job runs in audit mode
+# (findings are reported, not blocking), so it stays visible as a known finding.
 
 [allowlist]
-  # Paths/files never flagged (no secrets here; keep empty unless needed)
-  paths:
-    - 'security-test/signing/provenance.md'
-  ids:
-    - 'ceg-demo-token'  # the demo token is intentionally present; warn only
+description = "Paths that never contain secrets"
+paths = [
+  '''security-test/signing/provenance\.md''',
+]

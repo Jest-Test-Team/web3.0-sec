@@ -1,7 +1,7 @@
 # Checkov configuration (IaC scanning: Terraform, Kubernetes, Dockerfile, etc.)
 # https://www.checkov.io/1.Basics/Configuration.html
 
-frameworks:
+framework:
   - terraform
   - kubernetes
   - dockerfile
@@ -32,4 +32,5 @@ output:
   - cli
 
 # Include Dockerfile under docker/ and Terraform under infra/
-download-external-modules: true
+# Never fetch third-party modules during a scan.
+download-external-modules: false

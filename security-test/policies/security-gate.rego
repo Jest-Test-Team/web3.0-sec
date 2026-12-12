@@ -1,55 +1,40 @@
 package security_gate
 
-# OPA policy for security gates & governance.
+# OPA policy for security gates & governance (Rego v1 syntax, OPA >= 1.0).
 #
 # Graduated enforcement:
 #   - mode = "audit"  -> never block (tune false positives)
-#   - mode = "block"  -> block on any high/critical finding
+#   - mode = "block"  -> block on any high/critical finding marked blocking
 #
-# Input (example) supplied by the aggregate gate job:
+# Input (example) supplied by the security-gate job in .github/workflows/ci-sec-check.yml:
 #   {
 #     "mode": "audit" | "block",
 #     "findings": [
 #       {"tool": "semgrep", "domain": "sast", "severity": "high", "count": 1, "blocking": true},
 #       ...
 #     ]
-# }
+#   }
 
-default block = false
+blocking_severities := {"high", "critical"}
 
-block {
-    input.mode == "block"
-    some f in input.findings
-    f.blocking
-    f.severity == "high"
-    f.count > 0
+# Findings that would block a build in "block" mode (reported in both modes, for dashboards).
+blocking_findings contains f if {
+	some f in input.findings
+	f.blocking
+	f.severity in blocking_severities
+	f.count > 0
 }
 
-block {
-    input.mode == "block"
-    some f in input.findings
-    f.blocking
-    f.severity == "critical"
-    f.count > 0
+# Audit mode never blocks; only "block" mode turns blocking findings into a failed gate.
+default block := false
+
+block if {
+	input.mode == "block"
+	count(blocking_findings) > 0
 }
 
-# Never block in audit mode (warnings only).
-block {
-    input.mode == "audit"
-    false
-}
-
-# Expose which findings drive the decision (for dashboards).
-blocking_findings[f] {
-    some f in input.findings
-    f.blocking
-    f.severity == "high"
-    f.count > 0
-}
-
-blocking_findings[f] {
-    some f in input.findings
-    f.blocking
-    f.severity == "critical"
-    f.count > 0
+decision := {
+	"mode": input.mode,
+	"block": block,
+	"blocking_findings": count(blocking_findings),
 }

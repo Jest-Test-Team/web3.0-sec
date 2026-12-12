@@ -20,11 +20,10 @@ rules:
     severity: WARNING
     message: "Non-constant-time string comparison (timing side-channel). Use constant-time compare."
     patterns:
-      - pattern: |
-          $EXPECTED == $ACTUAL
-        where:
-          $EXPECTED: metavar
-          $ACTUAL: metavar
+      - pattern: $EXPECTED == $ACTUAL
+      - metavariable-regex:
+          metavariable: $EXPECTED
+          regex: (?i).*(token|secret|key|password|passphrase|mac|signature).*
     metadata:
       category: cryptography
       technology: [rust]
