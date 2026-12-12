@@ -27,7 +27,7 @@ TypeScript and Go through a single WebAssembly module, so nothing is implemented
 | H5 | Blockchain Investigation MCP ✅ | `packages/investigation-mcp` |
 | H6 | Cross-chain Risk Monitor | `agents/crosschain-monitor` |
 | H7 | Smart Contract Supply Chain Scanner | `crates/supply-chain-scanner` |
-| H8 | Travel Rule Policy Engine | `crates/policy-engine`, `go/travelrule` |
+| H8 | Travel Rule Policy Engine ✅ | `crates/policy-engine`, `go/travelrule` |
 | N3 | Custody Chaos Engineering | `go/custody-chaos` |
 | N4 | Temporal Intelligence Engine | `services/temporal-intel` |
 | N5 | Travel Rule Conformance Fuzzer | `go/travelrule-fuzzer` |
@@ -52,6 +52,7 @@ go run ./go/ceg collect -config go/intel-collector/examples/mock-only.json -once
 go run ./go/ceg siem -demo -format cef                     # H3: ten Web3 detection rules, SIEM formats
 docker compose -f deploy/compose/soc-demo.yml up -d --build   # H3 SOC dashboard (Grafana + OpenSearch)
 go run ./go/ceg intent verify go/intent/examples/permit-phishing-request.json   # H2: exit 3, PERMIT_SIGNATURE
+go run ./go/ceg travelrule decide go/travelrule/examples/transfer-sanctioned.json   # H8: exit 4, REJECT
 npx crypto-investigation-mcp --cases-dir ./cases --key analyst.json   # H5 over E2 + N1 (MCP, stdio)
 make test                                       # Rust + Go + TS
 ```

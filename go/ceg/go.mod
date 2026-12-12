@@ -15,6 +15,7 @@ require (
 )
 
 require (
+	github.com/Jest-Test-Team/web3.0-sec/go/travelrule v0.1.0
 	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.0 // indirect
 	github.com/bahlo/generic-list-go v0.2.0 // indirect
 	github.com/buger/jsonparser v1.1.2 // indirect

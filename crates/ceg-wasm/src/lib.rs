@@ -12,6 +12,8 @@ pub mod eval;
 pub mod evidence;
 #[cfg(feature = "intent")]
 pub mod intent;
+#[cfg(feature = "policy")]
+pub mod policy;
 #[cfg(feature = "signing")]
 pub mod signing;
 
@@ -39,6 +41,10 @@ pub fn registry() -> Registry {
     #[cfg(feature = "intent")]
     {
         r = intent::ops(r);
+    }
+    #[cfg(feature = "policy")]
+    {
+        r = policy::ops(r);
     }
     r
 }

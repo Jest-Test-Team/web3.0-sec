@@ -18,6 +18,7 @@ core = []
 signing = ["core", "dep:ceg-signing", "dep:ceg-jcs"]
 eval = ["core", "dep:crypto-invest-eval"]
 intent = ["core", "dep:ceg-intent", "dep:ceg-signing"]
+policy = ["core", "dep:ceg-policy", "dep:ceg-signing"]
 evidence = ["signing", "dep:ceg-evidence", "dep:ceg-evidence-verifier", "dep:hex", "dep:base64"]
 
 [dependencies]
@@ -33,3 +34,4 @@ hex = { version = "0.4", optional = true }
 base64 = { version = "0.23", optional = true }
 crypto-invest-eval = { path = "../invest-eval-core", optional = true }
 ceg-intent = { path = "../intent-verifier", default-features = false, optional = true }
+ceg-policy = { path = "../policy-engine", default-features = false, optional = true }
