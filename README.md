@@ -17,7 +17,7 @@ TypeScript and Go through a single WebAssembly module, so nothing is implemented
 | E1 | crypto-intel-sdk ✅ | `packages/sdk-typescript`, `go/intel-sdk` |
 | E2 | crypto-intel-mcp ✅ | `packages/mcp-server` |
 | E3 | n8n-nodes-crypto-intel ✅ | `packages/n8n-nodes-crypto-intel` |
-| E4 | crypto-intel-collector | `go/intel-collector` |
+| E4 | crypto-intel-collector ✅ | `go/intel-collector` |
 | N1 | Verifiable Evidence Engine ✅ | `crates/evidence-core`, `crates/evidence-verifier`, `go/evidence`, `packages/evidence` |
 | N2 | Crypto Investigation AI Eval ✅ | `crates/invest-eval-core`, `packages/invest-eval`, `packages/n8n-nodes-crypto-invest-eval`, `go/invest-eval`, `benchmark/ai-investigation` |
 | H1 | Agent Payment Firewall | `services/payment-gateway` |
@@ -48,6 +48,7 @@ go run ./go/ceg evidence collect -rpc http://127.0.0.1:8545 -tx 0x… -case-id C
 go run ./go/ceg evidence verify bundle.json -anchor-rpc http://127.0.0.1:8545 -trust-key analyst.pub.json -require-anchor
 go run ./go/ceg eval run -agent baseline -o base.jsonl     # N2: benchmark an agent (v1, 130 cases)
 go run ./go/ceg eval score -html report.html -evidence report.bundle.json -key analyst.json base.jsonl base.jsonl
+go run ./go/ceg collect -config go/intel-collector/examples/mock-only.json -once   # E4 event stream
 npx crypto-investigation-mcp --cases-dir ./cases --key analyst.json   # H5 over E2 + N1 (MCP, stdio)
 make test                                       # Rust + Go + TS
 ```

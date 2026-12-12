@@ -1,0 +1,28 @@
+{
+  "interval": "30s",
+  "state": "collector-state.json",
+  "output": "-",
+  "intel": {
+    "providers": ["mock"],
+    "ops": ["risk_score", "labels", "sanctions", "fund_flow"],
+    "budget": 500,
+    "window": "1h",
+    "watch": [
+      { "chain": "ethereum", "address": "0xd3dfe119538e4c935d507c6d9bb6a336af25f874", "tags": ["counterparty"] }
+    ]
+  },
+  "evm": [
+    {
+      "chain": "ethereum",
+      "rpc_url_env": "CEG_EVM_RPC_URL",
+      "confirmations": 0,
+      "mainnet_stablecoins": true,
+      "watch": [{ "address": "0x0000000000000000000000000000000000000001", "tags": ["treasury"] }],
+      "contracts": []
+    }
+  ],
+  "ingest": [
+    { "path": "agent-spend.jsonl", "kind": "agent.spend", "label": "payment-firewall" },
+    { "path": "custody-tx.jsonl", "kind": "custody.tx", "label": "custody" }
+  ]
+}
