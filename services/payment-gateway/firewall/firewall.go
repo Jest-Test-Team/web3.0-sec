@@ -88,6 +88,9 @@ type Decision struct {
 	StepUp        *StepUp                   `json:"step_up,omitempty"`
 	Settlement    json.RawMessage           `json:"settlement,omitempty"`
 	LogSeq        *uint64                   `json:"log_seq,omitempty"`
+	// Replayed: this is a stored payment returned for a repeated idempotency key; it may
+	// already have been presented (and settled) before.
+	Replayed bool `json:"replayed,omitempty"`
 }
 
 func (d *Decision) add(code, sev, src, f string, a ...any) {
@@ -225,9 +228,9 @@ func (f *Firewall) pick(a *AgentPolicy, ch *x402.PaymentRequired, d *Decision) (
 	return nil, nil
 }
 
-func (f *Firewall) record(ctx context.Context, d *Decision, req Request, extra map[string]any) {
+func (f *Firewall) record(ctx context.Context, d *Decision, req Request, extra map[string]any) error {
 	if f.log == nil {
-		return
+		return nil
 	}
 	e := map[string]any{"type": "payment.decision", "agent": d.Agent, "outcome": d.Outcome, "payment_id": d.PaymentID,
 		"binding": d.Binding, "reasons": d.Reasons, "url": req.URL, "purpose": req.Purpose, "dry_run": req.DryRun,
@@ -253,11 +256,13 @@ func (f *Firewall) record(ctx context.Context, d *Decision, req Request, extra m
 	for k, v := range extra {
 		e[k] = v
 	}
-	if r, err := f.log.Append(ctx, e); err == nil {
-		d.LogSeq = &r.Seq
-	} else {
+	r, err := f.log.Append(ctx, e)
+	if err != nil {
 		d.add("LOG_FAILED", "info", "log", "%v", err)
+		return err
 	}
+	d.LogSeq = &r.Seq
+	return nil
 }
 
 // Evaluate decides on a payment and, when approved (and not a dry run), reserves budget and
@@ -348,7 +353,9 @@ func (f *Firewall) Evaluate(ctx context.Context, req Request) (*Decision, error)
 
 	// KYT on the payee.
 	if !f.cfg.KYT.Disabled {
-		k, err := f.kyt.Screen(ctx, f.cfg.KYT.Chain, strings.ToLower(r.PayTo))
+		kctx, cancel := context.WithTimeout(ctx, time.Duration(f.cfg.KYT.TimeoutMS)*time.Millisecond)
+		k, err := f.kyt.Screen(kctx, f.cfg.KYT.Chain, strings.ToLower(r.PayTo))
+		cancel()
 		switch {
 		case err != nil && f.cfg.KYT.FailOpen:
 			d.add("KYT_UNAVAILABLE", "review", "kyt", "%v", err)
@@ -489,11 +496,21 @@ func (f *Firewall) Evaluate(ctx context.Context, req Request) (*Decision, error)
 	}
 	d.Authorization = &auth
 	d.Outcome = Approved
+	// The approval must be on the decision log before the signed payment leaves: no evidence,
+	// no payment (fail closed).
+	value := d.Value
+	d.Value = ""
+	if err := f.record(ctx, d, req, nil); err != nil {
+		f.store.Finish(ctx, rec.ID, store.Released, nil)
+		d.Outcome, d.Header, d.Authorization, d.LogSeq = Denied, "", nil, nil
+		d.add("AUDIT_UNAVAILABLE", "reject", "log", "the decision log could not record this payment, so it was not released: %v", err)
+		return d, nil
+	}
+	d.Value = value
 	saved, _ := json.Marshal(d)
 	if err := f.store.Attach(ctx, rec.ID, saved); err != nil {
 		return nil, err
 	}
-	f.record(ctx, d, req, nil)
 	return d, nil
 }
 
@@ -509,6 +526,7 @@ func (f *Firewall) replay(ctx context.Context, d *Decision, req Request, rec *st
 		prev.Value, prev.Header = "", ""
 	}
 	prev.add("IDEMPOTENT_REPLAY", "info", "budget", "returned payment %s (%s) instead of paying again", rec.ID, rec.Status)
+	prev.Replayed = true
 	return &prev, nil
 }
 
@@ -614,14 +632,27 @@ func (f *Firewall) checkIntent(ctx context.Context, d *Decision, req Request, a 
 // Settle records the outcome of a payment the firewall approved: settled when the server
 // confirmed it, otherwise released back to the budget.
 func (f *Firewall) Settle(ctx context.Context, agent, paymentID string, s *x402.SettlementResponse, status int) error {
-	rec, err := f.store.Get(ctx, agent, "", paymentID)
-	if err != nil {
-		return err
-	}
 	paid := s != nil && s.Success || s == nil && status >= 200 && status < 300
 	st := store.Released
 	if paid {
 		st = store.Settled
+	}
+	e := map[string]any{"http_status": status}
+	if s != nil {
+		e["settlement"] = s
+	}
+	return f.finish(ctx, agent, paymentID, st, s, e)
+}
+
+// finish records the outcome on the decision log, then in the store. If the log is unavailable
+// the payment stays pending (and its budget reserved) until it can be recorded.
+func (f *Firewall) finish(ctx context.Context, agent, paymentID string, st store.Status, s *x402.SettlementResponse, extra map[string]any) error {
+	rec, err := f.store.Get(ctx, agent, "", paymentID)
+	if err != nil {
+		return err
+	}
+	if rec.Status != store.Pending {
+		return store.ErrState
 	}
 	var prev Decision
 	_ = json.Unmarshal(rec.Result, &prev)
@@ -630,18 +661,20 @@ func (f *Firewall) Settle(ctx context.Context, agent, paymentID string, s *x402.
 	}
 	prev.Value = "" // spent or void: never keep a usable payment around
 	res, _ := json.Marshal(prev)
-	if err := f.store.Finish(ctx, paymentID, st, res); err != nil {
-		return err
-	}
 	if f.log != nil {
-		e := map[string]any{"type": "payment.settlement", "agent": agent, "payment_id": paymentID, "status": string(st), "http_status": status}
-		if s != nil {
-			e["settlement"] = s
+		e := map[string]any{"type": "payment.settlement", "agent": rec.Agent, "payment_id": paymentID, "status": string(st), "idempotency_key": rec.Key}
+		for k, v := range extra {
+			e[k] = v
 		}
-		_, err = f.log.Append(ctx, e)
+		if _, err := f.log.Append(ctx, e); err != nil {
+			return fmt.Errorf("%w: %v", ErrUnrecorded, err)
+		}
 	}
-	return err
+	return f.store.Finish(ctx, paymentID, st, res)
 }
+
+// ErrUnrecorded: the outcome could not be written to the decision log; the payment stays pending.
+var ErrUnrecorded = errors.New("payment outcome not recorded")
 
 func mustJSON(v any) json.RawMessage {
 	b, _ := json.Marshal(v)

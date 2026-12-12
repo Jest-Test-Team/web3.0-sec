@@ -107,6 +107,24 @@ func suite(t *testing.T, s Store, ns string) {
 		}
 	})
 
+	t.Run("pending", func(t *testing.T) {
+		old, _ := s.Reserve(ctx, req(agent+"-p", "p1", 1, t0.Add(-2*time.Hour)))
+		fresh, _ := s.Reserve(ctx, req(agent+"-p", "p2", 1, t0))
+		done, _ := s.Reserve(ctx, req(agent+"-p", "p3", 1, t0.Add(-3*time.Hour)))
+		s.Finish(ctx, done.ID, Settled, nil)
+		ps, err := s.Pending(ctx, t0.Add(-time.Hour), 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := map[string]bool{}
+		for _, p := range ps {
+			found[p.ID] = true
+		}
+		if !found[old.ID] || found[fresh.ID] || found[done.ID] {
+			t.Fatalf("pending %v", found)
+		}
+	})
+
 	t.Run("nonce", func(t *testing.T) {
 		if err := s.UseNonce(ctx, ns+"ap2", "n1", t0.Add(24*365*time.Hour)); err != nil {
 			t.Fatal(err)

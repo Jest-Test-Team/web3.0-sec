@@ -64,6 +64,17 @@ type KYTConfig struct {
 	Review string `json:"review,omitempty"` // default medium
 	// FailOpen lets payments through (as review) when screening errors; default fails closed.
 	FailOpen bool `json:"fail_open,omitempty"`
+	// TimeoutMS bounds one screening call (default 3000): a hung provider must not hang payments.
+	TimeoutMS int `json:"timeout_ms,omitempty"`
+}
+
+// ReconcileConfig resolves payments whose outcome is unknown (the paid request failed after the
+// signed authorization was sent) by asking the token contract whether the EIP-3009 nonce was used.
+type ReconcileConfig struct {
+	// RPCEnv maps a CAIP-2 network to the environment variable holding its JSON-RPC URL.
+	RPCEnv          map[string]string `json:"rpc_env"`
+	IntervalSeconds int               `json:"interval_seconds,omitempty"` // default 60
+	GraceSeconds    int               `json:"grace_seconds,omitempty"`    // default 30
 }
 
 // InjectionConfig sets prompt-injection score thresholds.
@@ -101,6 +112,7 @@ type Config struct {
 	AP2       *AP2Config               `json:"ap2,omitempty"`
 	StepUp    *stepup.Config           `json:"step_up,omitempty"`
 	Log       LogConfig                `json:"log,omitempty"`
+	Reconcile *ReconcileConfig         `json:"reconcile,omitempty"`
 	// AllowPrivateNetworks lets the x402 proxy reach loopback/private addresses (tests, labs).
 	AllowPrivateNetworks bool `json:"allow_private_networks,omitempty"`
 }
@@ -127,6 +139,17 @@ func (c *Config) Normalize() error {
 	}
 	if c.KYT.Review == "" {
 		c.KYT.Review = "medium"
+	}
+	if c.KYT.TimeoutMS == 0 {
+		c.KYT.TimeoutMS = 3000
+	}
+	if r := c.Reconcile; r != nil {
+		if r.IntervalSeconds == 0 {
+			r.IntervalSeconds = 60
+		}
+		if r.GraceSeconds == 0 {
+			r.GraceSeconds = 30
+		}
 	}
 	if _, ok := levels[c.KYT.Block]; !ok {
 		return fmt.Errorf("config: kyt.block %q", c.KYT.Block)

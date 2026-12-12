@@ -104,6 +104,8 @@ type Store interface {
 	Get(ctx context.Context, agent, key, id string) (*Record, error)
 	// Usage sums non-released payments carrying scope since a time.
 	Usage(ctx context.Context, scope string, since time.Time) (*big.Int, int64, error)
+	// Pending lists pending payments created before a time, oldest first (for reconciliation).
+	Pending(ctx context.Context, before time.Time, limit int) ([]*Record, error)
 	// UseNonce records a single-use nonce; ErrReplay if it was seen before.
 	UseNonce(ctx context.Context, scope, nonce string, expires time.Time) error
 	Close()

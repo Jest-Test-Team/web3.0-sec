@@ -156,12 +156,23 @@ func (f *Firewall) Fetch(ctx context.Context, fr FetchRequest) (*FetchResult, er
 	if serr != nil {
 		s = nil
 	}
-	if err := f.Settle(ctx, fr.Agent, d.PaymentID, s, paid.StatusCode); err != nil {
-		return nil, err
-	}
+	ok := s != nil && s.Success || s == nil && paid.StatusCode < 300
 	d.Value = "" // spent
 	res.Status, res.Header, res.Body, res.Settlement = paid.StatusCode, paid.Header, pbody, s
-	res.Paid = s != nil && s.Success || s == nil && paid.StatusCode < 300
+	res.Paid = ok
+	if !ok && d.Replayed {
+		// This authorization may already have settled on an earlier attempt whose response was
+		// lost (the merchant now refuses the used nonce). Refunding it could overspend: keep it
+		// pending for reconciliation against the token contract.
+		d.add("SETTLEMENT_UNKNOWN", "info", "settlement", "payment %s refused on retry; left pending for reconciliation", d.PaymentID)
+		return res, nil
+	}
+	if err := f.Settle(ctx, fr.Agent, d.PaymentID, s, paid.StatusCode); err != nil {
+		if !errors.Is(err, ErrUnrecorded) {
+			return nil, err
+		}
+		d.add("SETTLEMENT_UNRECORDED", "info", "log", "%v; left pending for reconciliation", err)
+	}
 	return res, nil
 }
 

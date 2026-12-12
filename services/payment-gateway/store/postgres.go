@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS pgw_payments (
 );
 CREATE INDEX IF NOT EXISTS pgw_payments_agent_time ON pgw_payments (agent, created_at);
 CREATE INDEX IF NOT EXISTS pgw_payments_scopes ON pgw_payments USING gin (scopes);
+CREATE INDEX IF NOT EXISTS pgw_payments_pending ON pgw_payments (created_at) WHERE status = 'pending';
 CREATE TABLE IF NOT EXISTS pgw_nonces (
   scope      text NOT NULL,
   nonce      text NOT NULL,
@@ -229,6 +230,26 @@ func (p *Postgres) Get(ctx context.Context, agent, key, id string) (*Record, err
 		return nil, ErrNotFound
 	}
 	return r, err
+}
+
+func (p *Postgres) Pending(ctx context.Context, before time.Time, limit int) ([]*Record, error) {
+	if limit <= 0 {
+		limit = 1000
+	}
+	rows, err := p.pool.Query(ctx, selectCols+" WHERE status='pending' AND created_at < $1 ORDER BY created_at LIMIT $2", before, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*Record
+	for rows.Next() {
+		r, err := scanRecord(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
 }
 
 func (p *Postgres) Usage(ctx context.Context, scope string, since time.Time) (*big.Int, int64, error) {

@@ -68,6 +68,7 @@ type Server struct {
 	log    *slog.Logger
 	agents map[[32]byte]string
 	admins [][32]byte
+	recon  firewall.AuthorizationChecker // nil: reconciliation not configured
 }
 
 //go:embed approve.html
@@ -94,6 +95,13 @@ func New(fw *firewall.Firewall, cfg *Config, log *slog.Logger) (*Server, error) 
 			}
 			s.admins = append(s.admins, sha256.Sum256([]byte(tok)))
 		}
+	}
+	if rc := cfg.Reconcile; rc != nil {
+		c, err := firewall.RPCCheckerFromEnv(rc.RPCEnv)
+		if err != nil {
+			return nil, err
+		}
+		s.recon = c
 	}
 	host, _, err := net.SplitHostPort(cfg.Listen)
 	if err != nil {
@@ -176,6 +184,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/admin/passkeys/{owner}", s.withAdmin(s.passkeyBegin))
 	mux.HandleFunc("POST /v1/admin/passkeys/{owner}/{reg}", s.withAdmin(s.passkeyFinish))
 	mux.HandleFunc("GET /v1/admin/log", s.withAdmin(s.logTail))
+	mux.HandleFunc("POST /v1/admin/reconcile", s.withAdmin(s.reconcileNow))
 	return securityHeaders(mux)
 }
 
@@ -446,6 +455,40 @@ func (s *Server) logTail(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"next_seq": seq, "head": head, "records": l.Recent(min(max(n, 1), 1000))})
 }
 
+// reconcileNow runs one reconciliation pass of payments whose outcome is unknown.
+func (s *Server) reconcileNow(w http.ResponseWriter, r *http.Request) {
+	if s.recon == nil {
+		fail(w, http.StatusNotFound, "not_configured", "reconcile is not configured")
+		return
+	}
+	rep, err := s.fw.Reconcile(r.Context(), s.recon, time.Duration(s.cfg.Reconcile.GraceSeconds)*time.Second)
+	if err != nil {
+		fail(w, http.StatusBadGateway, "reconcile_failed", err.Error())
+		return
+	}
+	writeJSON(w, 200, rep)
+}
+
+func (s *Server) reconcileLoop(ctx context.Context) {
+	rc := s.cfg.Reconcile
+	t := time.NewTicker(time.Duration(rc.IntervalSeconds) * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		rep, err := s.fw.Reconcile(ctx, s.recon, time.Duration(rc.GraceSeconds)*time.Second)
+		switch {
+		case err != nil:
+			s.log.Warn("reconcile failed", "err", err)
+		case len(rep.Settled)+len(rep.Released)+len(rep.Errors) > 0:
+			s.log.Info("reconciled payments", "settled", len(rep.Settled), "released", len(rep.Released), "pending", len(rep.Pending), "errors", rep.Errors)
+		}
+	}
+}
+
 func (s *Server) audit(agent, op string, d *firewall.Decision) {
 	if d == nil {
 		return
@@ -466,6 +509,9 @@ func (s *Server) Serve(ctx context.Context) error {
 		return err
 	}
 	s.log.Info("payment gateway listening", "addr", ln.Addr().String())
+	if s.recon != nil {
+		go s.reconcileLoop(ctx)
+	}
 	go func() {
 		<-ctx.Done()
 		sc, cancel := context.WithTimeout(context.Background(), 10*time.Second)

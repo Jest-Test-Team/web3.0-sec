@@ -105,6 +105,23 @@ See [`examples/gateway.json`](examples/gateway.json) (local key, memory store) a
 mandatory mandates). Secrets are only referenced by environment variable (`key_env`, `pin_env`,
 `dsn_env`, `tokens_env`) or by 0600 files.
 
+## When dependencies fail
+
+The gateway is exercised by the chaos suite in
+[`benchmark/custody-resilience`](../../benchmark/custody-resilience) (`h1-*` scenarios).
+
+| Failure | Behaviour |
+|---|---|
+| KYT slow or down | Screening is bounded by `kyt.timeout_ms` (default 3000) and fails closed (`KYT_UNAVAILABLE`) unless `kyt.fail_open`. |
+| Signer down or wrong key | No payment; the reservation is released (`SIGNER_ERROR`). |
+| Decision log down | An approval is logged *before* the signed payment is released. If it cannot be, the payment is denied (`AUDIT_UNAVAILABLE`) and the budget released. Settlement outcomes are logged before they are stored; until then the payment stays pending (`SETTLEMENT_UNRECORDED`). |
+| Paid request dropped after the merchant settled | The retry with the same idempotency key replays the stored payment. If the merchant refuses it (nonce already used), the payment is **not** refunded: it stays pending (`SETTLEMENT_UNKNOWN`). |
+| Pending payments | `reconcile` asks the token contract `authorizationState(from, nonce)`: used → settled, unused and expired → released. Runs every `interval_seconds` and on `POST /v1/admin/reconcile`. |
+
+```json
+"reconcile": {"rpc_env": {"eip155:84532": "BASE_SEPOLIA_RPC_URL"}, "interval_seconds": 60, "grace_seconds": 30}
+```
+
 ## Tests
 
 ```sh

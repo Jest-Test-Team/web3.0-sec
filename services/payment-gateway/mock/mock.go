@@ -5,6 +5,7 @@
 package mock
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -153,6 +154,13 @@ func (f *Facilitator) Settle(p x402.PaymentPayload, r x402.PaymentRequirements) 
 // Transfer is one settled authorization.
 type Transfer struct {
 	Tx, Asset, From, To, Value, Nonce string
+}
+
+// AuthorizationUsed implements the gateway's reconciliation check (authorizationState).
+func (f *Facilitator) AuthorizationUsed(_ context.Context, _, asset, authorizer, nonce string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.used[strings.ToLower(asset)+"|"+strings.ToLower(authorizer)+"|"+nonce], nil
 }
 
 // Ledger returns a copy of the settled transfers.

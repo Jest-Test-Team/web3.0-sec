@@ -150,4 +150,20 @@ func (m *Memory) UseNonce(_ context.Context, scope, nonce string, expires time.T
 	return nil
 }
 
+func (m *Memory) Pending(_ context.Context, before time.Time, limit int) ([]*Record, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []*Record
+	for _, r := range m.byID {
+		if r.Status == Pending && r.CreatedAt.Before(before) {
+			out = append(out, cp(r))
+		}
+	}
+	slices.SortFunc(out, func(a, b *Record) int { return a.CreatedAt.Compare(b.CreatedAt) })
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
 func (m *Memory) Close() {}
