@@ -1,13 +1,38 @@
 name: Defensive security checks
 
+# Pushes and pull requests reach this workflow through ci.yml (workflow_call), so it has no
+# push/pull_request triggers of its own; that would run every check twice.
+# The AppSec jobs run in free mode: tools pinned by version or digest, reports uploaded as
+# artifacts and summarised in the job summary, no SARIF upload, no secrets, and the
+# security-gate job evaluates security-test/policies/security-gate.rego in audit mode
+# (set the repository variable SECURITY_GATE_MODE=block once false positives are tuned).
 on:
   workflow_call:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *' # nightly: adds the ZAP full/API scans and IAST
 
 permissions: {}
+
+env:
+  GIT_TERMINAL_PROMPT: '0'
+  SEMGREP_IMAGE: semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
+  OSV_IMAGE: ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  CHECKOV_IMAGE: bridgecrew/checkov:3.4.6@sha256:b4b7e9d419ddb9ae7a257678ee39cb5d9e5569f604723297dd9cec7fd4571bff
+  TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+  ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+  SYFT_IMAGE: anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a
+  GRYPE_IMAGE: anchore/grype:v0.122.1@sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c
+  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+  NUCLEI_IMAGE: projectdiscovery/nuclei:v3.11.1@sha256:582d5546902e67052097cb2d07296c642d50a1afc5e44623cb038845df9a32eb
+  NUCLEI_TEMPLATES_VERSION: v10.5.2
+  NUCLEI_TEMPLATES_SHA256: 016b7abbf931d4d1a851a5a568e44510dc61691dc8a5202e3b24e701515ec574
+  OPA_IMAGE: openpolicyagent/opa:1.22.4@sha256:ff50f50332ff9e722ffafe2658c195ced1f9b6d4f3064000c2ecfa8cdf7acccf
+  GOSEC_VERSION: v2.30.0
+  BANDIT_VERSION: '1.9.4'
+  TARGET_COMPOSE: deploy/compose/security-test.yml
+  TARGET_URL: http://127.0.0.1:8080
 
 jobs:
   fixtures:
@@ -212,3 +237,547 @@ jobs:
             esac
             echo '- Runtime coverage skipped for Robot Framework, Playwright, Cypress, Appium and Squish.'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  sast-semgrep:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - name: Semgrep (p/security-audit + repository rules)
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/reports:/out" -w /src "$SEMGREP_IMAGE" \
+            semgrep scan --metrics=off --disable-version-check \
+              --config p/security-audit --config security-test/.semgrep/auto.yml \
+              --sarif --output /out/semgrep.sarif
+          {
+            echo '### SAST — Semgrep'
+            echo "- Findings: $(jq '[.runs[]?.results[]?] | length' "$RUNNER_TEMP/reports/semgrep.sarif") (rules: p/security-audit, security-test/.semgrep/auto.yml)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appsec-sast-semgrep
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  sast-lang:
+    name: SAST (gosec, Bandit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.1'
+          cache: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+      - name: gosec (Go workspace modules)
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          GOBIN="$RUNNER_TEMP/bin" go install "github.com/securego/gosec/v2/cmd/gosec@$GOSEC_VERSION"
+          "$RUNNER_TEMP/bin/gosec" -quiet -no-fail -fmt sarif -out "$RUNNER_TEMP/reports/gosec.sarif" \
+            ./go/... ./services/... ./agents/...
+          {
+            echo '### SAST — language analyzers'
+            echo "- gosec: $(jq '[.runs[]?.results[]?] | length' "$RUNNER_TEMP/reports/gosec.sarif") findings (go/, services/, agents/)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Bandit (Python)
+        run: |
+          set -euo pipefail
+          mapfile -t py < <(git ls-files '*.py')
+          if [[ ${#py[@]} -eq 0 ]]; then
+            echo '- Bandit: SKIP (no Python sources)' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 -m venv "$RUNNER_TEMP/bandit"
+          "$RUNNER_TEMP/bandit/bin/python" -m pip --isolated --disable-pip-version-check -q install "bandit==$BANDIT_VERSION"
+          "$RUNNER_TEMP/bandit/bin/bandit" -q --exit-zero -f json -o "$RUNNER_TEMP/reports/bandit.json" "${py[@]}"
+          echo "- Bandit: $(jq '.results | length' "$RUNNER_TEMP/reports/bandit.json") findings in ${#py[@]} Python files" >> "$GITHUB_STEP_SUMMARY"
+      - name: njsscan (Node.js server code)
+        run: |
+          # njsscan targets Node.js web servers (Express, Koa, ...). The npm packages here are
+          # libraries and n8n nodes without an HTTP server; Semgrep covers their source.
+          echo '- njsscan: SKIP (no Node.js server code in the repository)' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appsec-sast-lang
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  sca-osv:
+    name: SCA (OSV-Scanner)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - name: OSV-Scanner (Cargo, pnpm and Go workspace lockfiles)
+        run: |
+          set -euo pipefail
+          args=(-L /src/Cargo.lock -L /src/pnpm-lock.yaml -L /src/security-test/Cargo.lock)
+          while read -r module; do
+            args+=(-L "/src/${module#./}/go.mod")
+          done < <(sed -n '/^use (/,/^)/{s/^[[:space:]]*\(\.\/[^[:space:]]*\).*/\1/p}' go.work)
+          rc=0
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/reports:/out" "$OSV_IMAGE" \
+            scan source --format json --output-file /out/osv.json "${args[@]}" || rc=$?
+          # 0: no vulnerabilities, 1: vulnerabilities found (reported, gate decides). Anything else is a tool error.
+          [[ $rc -le 1 ]]
+          {
+            echo '### SCA — OSV-Scanner'
+            echo "- Lockfiles scanned: $(( ${#args[@]} / 2 ))"
+            echo "- Vulnerable packages: $(jq '[.results[]?.packages[]? | select((.vulnerabilities // []) | length > 0)] | length' "$RUNNER_TEMP/reports/osv.json")"
+            echo "- Advisories: $(jq '[.results[]?.packages[]?.vulnerabilities[]?] | length' "$RUNNER_TEMP/reports/osv.json")"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appsec-sca-osv
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  secrets-gitleaks:
+    name: Secrets (Gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - name: Gitleaks (working tree of this revision)
+        run: |
+          set -euo pipefail
+          # The checkout is shallow, so scan the tree rather than history. Secrets are redacted.
+          docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/reports:/out" "$GITLEAKS_IMAGE" \
+            dir /repo --config /repo/security-test/.gitleaks.toml --no-banner --redact --exit-code 0 \
+            --report-format sarif --report-path /out/gitleaks.sarif
+          {
+            echo '### Secrets — Gitleaks'
+            echo "- Findings: $(jq '[.runs[]?.results[]?] | length' "$RUNNER_TEMP/reports/gitleaks.sarif") (config: security-test/.gitleaks.toml)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appsec-secrets-gitleaks
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  iac-checkov:
+    name: IaC (Checkov)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - name: Checkov (deploy/, security-test/infra, security-test/docker)
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/reports:/out" -w /src "$CHECKOV_IMAGE" \
+            --config-file security-test/checkov.yaml \
+            -d deploy -d security-test/infra -d security-test/docker \
+            -o cli -o sarif --output-file-path console,/out/checkov.sarif --quiet --compact > "$RUNNER_TEMP/reports/checkov.txt"
+          {
+            echo '### IaC — Checkov'
+            echo "- Failed checks: $(jq '[.runs[]?.results[]?] | length' "$RUNNER_TEMP/reports/checkov.sarif") (soft-fail per security-test/checkov.yaml)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appsec-iac-checkov
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  container-trivy:
+    name: Container and config (Trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - name: Trivy filesystem and config scans
+        run: |
+          set -euo pipefail
+          trivy() {
+            docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/reports:/out" -v "$RUNNER_TEMP/trivy-cache:/cache" \
+              -w /src "$TRIVY_IMAGE" "$@"
+          }
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          trivy fs --cache-dir /cache --quiet --scanners vuln --ignore-unfixed --skip-dirs target \
+            --format sarif --output /out/trivy-fs.sarif .
+          trivy config --cache-dir /cache --quiet --format sarif --output /out/trivy-config.sarif .
+          {
+            echo '### Container and config — Trivy'
+            echo "- trivy fs (fixed vulnerabilities): $(jq '[.runs[]?.results[]?] | length' "$RUNNER_TEMP/reports/trivy-fs.sarif")"
+            echo "- trivy config (Dockerfiles, compose, Terraform, Kubernetes): $(jq '[.runs[]?.results[]?] | length' "$RUNNER_TEMP/reports/trivy-config.sarif")"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appsec-container-trivy
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  gha-zizmor:
+    name: GitHub Actions (zizmor)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - name: zizmor (offline audits)
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD:/repo:ro" "$ZIZMOR_IMAGE" --offline --no-exit-codes --format sarif \
+            /repo/.github/workflows > "$RUNNER_TEMP/reports/zizmor.sarif"
+          {
+            echo '### GitHub Actions — zizmor'
+            echo "- Findings: $(jq '[.runs[]?.results[]?] | length' "$RUNNER_TEMP/reports/zizmor.sarif") (offline audits)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appsec-gha-zizmor
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  sbom-syft-grype:
+    name: SBOM (Syft, Grype)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    # Main-branch pushes only (plus manual runs): the SBOM describes what was merged.
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - name: Syft SBOM and Grype scan
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/reports:/out" "$SYFT_IMAGE" \
+            scan dir:/src --quiet --output spdx-json=/out/sbom.spdx.json
+          docker run --rm -v "$RUNNER_TEMP/reports:/out" "$GRYPE_IMAGE" \
+            sbom:/out/sbom.spdx.json --quiet --output json --file /out/grype.json
+          {
+            echo '### SBOM — Syft and Grype'
+            echo "- SBOM packages: $(jq '.packages | length' "$RUNNER_TEMP/reports/sbom.spdx.json")"
+            echo "- Grype matches: $(jq '.matches | length' "$RUNNER_TEMP/reports/grype.json")"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appsec-sbom-syft-grype
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  dast-zap:
+    name: DAST (ZAP, Nuclei)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - name: Start the security-test target
+        run: |
+          docker compose -f "$TARGET_COMPOSE" up --build --wait --wait-timeout 300
+          curl -fsS --retry 5 --retry-delay 2 --retry-all-errors "$TARGET_URL/healthz"
+      - name: ZAP baseline scan
+        run: |
+          set -euo pipefail
+          cp security/zap-rules.tsv "$RUNNER_TEMP/reports/zap-rules.tsv"
+          rc=0
+          docker run --rm --network host -v "$RUNNER_TEMP/reports:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-baseline.py -t "$TARGET_URL/openapi.yaml" -c zap-rules.tsv -I \
+            -J zap-baseline.json -r zap-baseline.html || rc=$?
+          # 0 pass, 1 FAIL-rated alerts, 2 warnings: reported for the gate. 3 or more: ZAP error.
+          [[ $rc -le 2 ]]
+          echo "ZAP_BASELINE_RC=$rc" >> "$GITHUB_ENV"
+      - name: ZAP API and full scans (nightly and manual runs)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          for scan in api full; do
+            rc=0
+            if [[ $scan == api ]]; then
+              docker run --rm --network host -v "$RUNNER_TEMP/reports:/zap/wrk:rw" "$ZAP_IMAGE" \
+                zap-api-scan.py -t "$TARGET_URL/openapi.yaml" -f openapi -c zap-rules.tsv -I \
+                -J zap-api.json -r zap-api.html || rc=$?
+            else
+              docker run --rm --network host -v "$RUNNER_TEMP/reports:/zap/wrk:rw" "$ZAP_IMAGE" \
+                zap-full-scan.py -t "$TARGET_URL" -c zap-rules.tsv -I -m 5 \
+                -J zap-full.json -r zap-full.html || rc=$?
+            fi
+            [[ $rc -le 2 ]]
+          done
+      - name: Nuclei (safe template tags)
+        run: |
+          set -euo pipefail
+          # Templates come from a pinned release archive (checksum verified), not a live update.
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/nuclei-templates.tgz" \
+            "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/$NUCLEI_TEMPLATES_VERSION.tar.gz"
+          echo "$NUCLEI_TEMPLATES_SHA256  $RUNNER_TEMP/nuclei-templates.tgz" | sha256sum -c --quiet
+          mkdir -p "$RUNNER_TEMP/nuclei-templates"
+          tar -xzf "$RUNNER_TEMP/nuclei-templates.tgz" -C "$RUNNER_TEMP/nuclei-templates" --strip-components=1
+          docker run --rm --network host -v "$RUNNER_TEMP/reports:/out" \
+            -v "$RUNNER_TEMP/nuclei-templates:/templates:ro" "$NUCLEI_IMAGE" \
+            -t /templates -u "$TARGET_URL" -tags exposure,misconfig,tech,default-login \
+            -etags intrusive,dos,fuzz,brute-force,bruteforce,oast,rce,sqli,xss,ssrf \
+            -no-interactsh -disable-update-check -rate-limit 50 -silent -jsonl -o /out/nuclei.jsonl
+      - name: Summarise DAST
+        if: ${{ always() }}
+        run: |
+          zap() { [[ -f "$RUNNER_TEMP/reports/$1" ]] && jq '[.site[]?.alerts[]?] | length' "$RUNNER_TEMP/reports/$1" || echo 'not run'; }
+          nuclei=$( [[ -f "$RUNNER_TEMP/reports/nuclei.jsonl" ]] && grep -c . "$RUNNER_TEMP/reports/nuclei.jsonl" || echo 0 )
+          {
+            echo '### DAST — ZAP and Nuclei (target: intel-mock from deploy/compose/security-test.yml)'
+            echo "- ZAP baseline alerts: $(zap zap-baseline.json) (exit ${ZAP_BASELINE_RC:-n/a})"
+            echo "- ZAP API scan alerts: $(zap zap-api.json)"
+            echo "- ZAP full scan alerts: $(zap zap-full.json)"
+            echo "- Nuclei matches: $nuclei"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Stop the security-test target
+        if: ${{ always() }}
+        run: |
+          docker compose -f "$TARGET_COMPOSE" logs --no-color > "$RUNNER_TEMP/reports/target.log" 2>&1 || true
+          docker compose -f "$TARGET_COMPOSE" down -v --remove-orphans
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appsec-dast
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  iast:
+    name: IAST (adapter)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - name: Start the security-test target
+        run: |
+          docker compose -f "$TARGET_COMPOSE" up --build --wait --wait-timeout 300
+          curl -fsS --retry 5 --retry-delay 2 --retry-all-errors "$TARGET_URL/healthz"
+      - name: Run integration traffic through the IAST adapter
+        env:
+          IAST_PROVIDER: none
+        run: |
+          set -euo pipefail
+          IAST_REPORT_DIR="$RUNNER_TEMP/reports" security/iast/adapter.sh "$TARGET_URL"
+          cat "$RUNNER_TEMP/reports/iast.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Stop the security-test target
+        if: ${{ always() }}
+        run: |
+          docker compose -f "$TARGET_COMPOSE" logs --no-color > "$RUNNER_TEMP/reports/target.log" 2>&1 || true
+          docker compose -f "$TARGET_COMPOSE" down -v --remove-orphans
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appsec-iast
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  rasp:
+    name: RASP regression (${{ matrix.protection-mode }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        protection-mode: [disabled, detect, block]
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - name: Start the security-test target
+        run: |
+          docker compose -f "$TARGET_COMPOSE" up --build --wait --wait-timeout 300
+          curl -fsS --retry 5 --retry-delay 2 --retry-all-errors "$TARGET_URL/healthz"
+      - name: RASP regression suite
+        env:
+          PROTECTION_MODE: ${{ matrix.protection-mode }}
+          RASP_PROVIDER: none
+        run: |
+          set -euo pipefail
+          rc=0
+          RASP_REPORT_DIR="$RUNNER_TEMP/reports" security/rasp/regression.sh "$TARGET_URL" "$PROTECTION_MODE" || rc=$?
+          cat "$RUNNER_TEMP/reports/rasp-$PROTECTION_MODE.md" >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$rc"
+      - name: Stop the security-test target
+        if: ${{ always() }}
+        run: |
+          docker compose -f "$TARGET_COMPOSE" logs --no-color > "$RUNNER_TEMP/reports/target.log" 2>&1 || true
+          docker compose -f "$TARGET_COMPOSE" down -v --remove-orphans
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appsec-rasp-${{ matrix.protection-mode }}
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  security-gate:
+    name: Security gate (OPA)
+    needs: [sast-semgrep, sast-lang, sca-osv, secrets-gitleaks, iac-checkov, container-trivy, gha-zizmor,
+            sbom-syft-grype, dast-zap, iast, rasp]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      GATE_MODE: ${{ vars.SECURITY_GATE_MODE || 'audit' }}
+      NEEDS: ${{ toJSON(needs) }}
+    steps:
+      - name: Fetch public SHA-256 revision
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --object-format=sha256 .
+          git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
+      - name: Download job reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: appsec-*
+          path: ${{ runner.temp }}/reports
+      - name: Evaluate security-test/policies/security-gate.rego
+        run: |
+          set -euo pipefail
+          [[ "$GATE_MODE" == audit || "$GATE_MODE" == block ]] || { echo "::error::SECURITY_GATE_MODE must be audit or block"; exit 1; }
+          python3 -I security/gate/summarize.py "$RUNNER_TEMP/reports" "$GATE_MODE" \
+            "$RUNNER_TEMP/gate-input.json" "$RUNNER_TEMP/gate-table.md"
+          docker run --rm -v "$PWD/security-test/policies:/policies:ro" -v "$RUNNER_TEMP:/in:ro" "$OPA_IMAGE" \
+            eval --format raw -d /policies/security-gate.rego -i /in/gate-input.json 'data.security_gate.decision' \
+            > "$RUNNER_TEMP/gate-decision.json"
+          block="$(jq -r '.block' "$RUNNER_TEMP/gate-decision.json")"
+          {
+            echo '## Security gate'
+            echo "- Mode: \`$GATE_MODE\` · blocking findings (high/critical in blocking domains): $(jq -r '.blocking_findings' "$RUNNER_TEMP/gate-decision.json") · decision: $([[ $block == true ]] && echo BLOCK || echo PASS)"
+            echo
+            echo '| Job | Result |'
+            echo '|-----|--------|'
+            jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"' <<<"$NEEDS"
+            echo
+            cat "$RUNNER_TEMP/gate-table.md"
+            echo
+            echo 'UNSUPPORTED means the check ran but no provider could observe it; it never counts as PASS.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cp "$RUNNER_TEMP/gate-input.json" "$RUNNER_TEMP/gate-decision.json" "$RUNNER_TEMP/reports/"
+          [[ "$block" != true ]]

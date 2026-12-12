@@ -35,6 +35,27 @@ security-test/
 | Staging (CD) | DAST | Running web app/API | OWASP ZAP, Nuclei |
 | Governance | Security gates | All scan results | OPA (`security-gate.rego`) |
 
+## Repository CI (`.github/workflows/ci-sec-check.yml`)
+
+The repository-wide pipeline reuses these configs against the whole monorepo:
+
+| Job | Tools | Runs on |
+|-----|-------|---------|
+| `sast-semgrep` | Semgrep (`p/security-audit` + `.semgrep/auto.yml`) | every PR / push |
+| `sast-lang` | gosec, Bandit (njsscan: SKIP, no Node.js server code) | every PR / push |
+| `sca-osv` | OSV-Scanner over Cargo, pnpm and Go workspace lockfiles | every PR / push |
+| `secrets-gitleaks` | Gitleaks (`.gitleaks.toml`) | every PR / push |
+| `iac-checkov`, `container-trivy` | Checkov (`checkov.yaml`), Trivy fs + config | every PR / push |
+| `gha-zizmor` | zizmor (offline) | every PR / push |
+| `sbom-syft-grype` | Syft SBOM, Grype | push to main, manual |
+| `dast-zap` | ZAP baseline + Nuclei; ZAP API/full scan nightly and manual | every PR / push |
+| `iast` | `security/iast/adapter.sh` (UNSUPPORTED until an agent exists) | nightly, manual |
+| `rasp` | `security/rasp/regression.sh`, modes disabled / detect / block | every PR / push |
+| `security-gate` | OPA `policies/security-gate.rego` | always |
+
+The dynamic jobs test `intel-mock` from `deploy/compose/security-test.yml`. The gate reads
+`SECURITY_GATE_MODE` from a repository variable (default `audit`).
+
 ## Graduated enforcement
 
 Start in **audit** mode so findings are reported but builds are not blocked:

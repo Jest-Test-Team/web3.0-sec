@@ -13,7 +13,9 @@ concurrency:
 
 jobs:
   security:
-    permissions: {}
+    # The AppSec jobs fetch the repository and read it; they need no other scope.
+    permissions:
+      contents: read
     uses: ./.github/workflows/ci-sec-check.yml
 
   rust:
