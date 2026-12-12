@@ -5,16 +5,14 @@ Use **Release packages** (`.github/workflows/release-packages.yml`) on `main` in
 ## Dispatch
 
 1. Commit and merge the intended release source. For npm, set the six source package versions to the release version and update the `workspace:^` requirements in the two MCP manifests. Regenerate `pnpm-lock.yaml` with pnpm 9.10.0 and review it. For Rust, set the workspace version and the version on each reviewed local crate dependency, including the workspace’s `ceg-types` dependency. Regenerate and review `Cargo.lock`. For Go, set the version on each repository-local dependency in the selected `go.mod` files and update the matching versions in `go.work`. Keep published `go.mod` files free of workspace-only replacements and exclusions. None of these steps changes what the existing N2 publisher targets.
-2. Get the exact commit for the workflow dispatch. If `main` moves before GitHub records the event, the workflow rejects the dispatch. Run each requested channel separately, first with `publish=false`. Replace `npm` with `rust` or `go` and use the version actually recorded in the selected manifests.
+2. Dispatch the workflow. It releases the commit GitHub resolved for the dispatched ref (`github.sha`), and every job of the run fetches and verifies that same commit, so there is no commit input. Run each requested channel separately, first with `publish=false`. Replace `npm` with `rust` or `go` and use the version actually recorded in the manifests (currently `0.1.0`). A dry run (`publish=false`) may be dispatched from another branch to test changes. `publish=true` is accepted only on `main`.
 
    ```sh
-   repo=Jest-Test-Team/web3.0-sec
-   release_sha=$(git ls-remote "https://github.com/$repo.git" refs/heads/main | cut -f1)
-   gh workflow run release-packages.yml -R "$repo" --ref main \
-     -f channel=npm -f version=0.1.0 -f source_sha="$release_sha" -f publish=false
+   gh workflow run release-packages.yml -R Jest-Test-Team/web3.0-sec --ref main \
+     -f channel=npm -f version=0.1.0 -f publish=false
    ```
 
-3. Review the summary, logs and artifacts. For an initialized channel, repeat with the same version and SHA and `publish=true`, then approve the environment deployment. Rerun the failed jobs of the original run if `main` has moved and the same commit needs retrying. The workflow pins the Actions by commit and uses Node 24.20.0 with npm 11.19.0, pnpm 9.10.0, Rust 1.100.0 and Go 1.27.1. Builds and tests run without registry credentials or GitHub write access.
+3. Review the summary, logs and artifacts. The preflight log names the commit it verified. For an initialized channel, repeat with the same version and `publish=true`, then approve the environment deployment. If `main` has moved since the dry run, the new run releases the new head. To retry the commit of an earlier run, rerun that run's failed jobs, which keep its commit. A failed check prints an error annotation that names the wrong input, ref or manifest version. The workflow pins the Actions by commit and uses Node 24.20.0 with npm 11.19.0, pnpm 9.10.0, Rust 1.100.0 and Go 1.27.1. Builds and tests run without registry credentials or GitHub write access.
 4. Set up the GitHub environments `package-release` (npm and Rust) and `go-release` (Go). Restrict deployments to the `main` branch and add required reviewers where supported. For Go, allow this repository's Actions token to create the listed tags under applicable repository rules. The workflow uses the job's `GITHUB_TOKEN` with `contents: write` for that job. Go uses Git refs and has no Go registry token.
 
 ## npm organization `@jef-ai`
@@ -80,7 +78,7 @@ See [crates.io trusted publishing](https://crates.io/docs/trusted-publishing), [
 
 ## Go modules and module tags
 
-Each module path is `github.com/Jest-Test-Team/web3.0-sec/<directory>`. The table shows the release tags for `0.1.0`. The unsuffixed module paths currently use v0 or v1 versions. The payment-gateway service stays outside the distribution inventory.
+Each module path is `github.com/Jest-Test-Team/web3.0-sec/<directory>`. The table shows the release tags for `0.1.0`. The unsuffixed module paths currently use v0 or v1 versions. `go/ceg` imports `go/custody-chaos` and `services/payment-gateway`, so both are tagged with the set. Other services stay outside the distribution inventory.
 
 | Directory | Exact tag |
 | --- | --- |
@@ -95,6 +93,8 @@ Each module path is `github.com/Jest-Test-Team/web3.0-sec/<directory>`. The tabl
 | `go/invest-eval/anthropic` | `go/invest-eval/anthropic/v0.1.0` |
 | `go/intel-collector` | `go/intel-collector/v0.1.0` |
 | `agents/siem-connector` | `agents/siem-connector/v0.1.0` |
+| `services/payment-gateway` | `services/payment-gateway/v0.1.0` |
+| `go/custody-chaos` | `go/custody-chaos/v0.1.0` |
 | `go/ceg` | `go/ceg/v0.1.0` |
 
 Use this workflow for the Go tags in the [N2 distribution checklist](n2-invest-eval.md) as part of the complete set. Preflight creates the exact prefixed tags in a disposable bare Git clone. It tests each module with `GOWORK=off` and tests the module graph using that clone for sibling dependencies. A separate empty consumer builds each module downloaded from its disposable tag. This uses Go's module ZIP rules and checks dependency resolution without a workspace or repository-level files. Preflight also requires each module at the selected SHA to download directly and through `proxy.golang.org` with matching versions and sums, using the public checksum database.

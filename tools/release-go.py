@@ -16,7 +16,7 @@ PROXY = "https://proxy.golang.org"
 MODULES = (
     "go/cegtypes", "go/wasmhost", "go/intel-sdk", "go/evidence", "go/intent",
     "go/signing", "go/travelrule", "go/invest-eval", "go/invest-eval/anthropic",
-    "go/intel-collector", "agents/siem-connector", "go/ceg",
+    "go/intel-collector", "agents/siem-connector", "services/payment-gateway", "go/custody-chaos", "go/ceg",
 )
 
 
@@ -28,9 +28,16 @@ def output(*args, **kwargs):
     return run(*args, stdout=subprocess.PIPE, text=True, **kwargs).stdout.strip()
 
 
+def fail(message):
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        # One annotation per message; escape so multi-line text stays in the annotation.
+        message = "::error::" + message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    raise SystemExit(message)
+
+
 def need(condition, message):
     if not condition:
-        raise SystemExit(message)
+        fail(message)
 
 
 def download(module, revision, env):
@@ -87,8 +94,13 @@ def verify(version, sha, refs):
             for dependency in manifest.get("Require") or []:
                 path = dependency["Path"]
                 if path.startswith(f"{REPO}/"):
-                    need(path.removeprefix(f"{REPO}/") in MODULES[:MODULES.index(module)]
-                         and dependency["Version"] == version, f"{module}: unexpected sibling requirement {dependency}")
+                    sibling = path.removeprefix(f"{REPO}/")
+                    need(sibling in MODULES[:MODULES.index(module)],
+                         f"{module}: requires {sibling}, which is not released before it in MODULES")
+                    need(dependency["Version"] == version,
+                         f"{module}: requires {sibling} {dependency['Version']}, but the release version is {version}. "
+                         f"Dispatch channel=go with version={dependency['Version'].removeprefix('v')} "
+                         "or update the sibling requirements and go.work first.")
             print(f"Verifying {module}@{version}", flush=True)
             packed = download(module, version, env)
             need(packed["Version"] == version and packed["Origin"]["Hash"] == sha
