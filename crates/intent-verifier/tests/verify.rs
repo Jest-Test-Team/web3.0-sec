@@ -279,3 +279,43 @@ fn lint_reports_structural_and_type_errors() {
     assert!(erc7730::lint(&testdata("permit-descriptor.json")).iter().all(|x| x.severity != Severity::Error));
     let _ = Registry::default();
 }
+
+fn transfer_auth(to: &str, value: &str, valid_before: u64) -> Value {
+    json!({
+        "types": {
+            "EIP712Domain": [{"name":"name","type":"string"},{"name":"version","type":"string"},{"name":"chainId","type":"uint256"},{"name":"verifyingContract","type":"address"}],
+            "TransferWithAuthorization": [{"name":"from","type":"address"},{"name":"to","type":"address"},{"name":"value","type":"uint256"},{"name":"validAfter","type":"uint256"},{"name":"validBefore","type":"uint256"},{"name":"nonce","type":"bytes32"}]
+        },
+        "primaryType": "TransferWithAuthorization",
+        "domain": {"name": "USD Coin", "version": "2", "chainId": 1, "verifyingContract": USDC},
+        "message": {"from": ALICE, "to": to, "value": value, "validAfter": "0", "validBefore": valid_before.to_string(), "nonce": format!("0x{}", "11".repeat(32))}
+    })
+}
+
+#[test]
+fn eip3009_payment_authorizations_follow_the_intent() {
+    // x402 "exact" payments sign EIP-3009 TransferWithAuthorization.
+    let pay = |intent: Value, td: Value| {
+        ceg_intent::verify(&req(json!({"intent": intent, "payload": {"typed_data": td}, "now": 1_000_000_000})))
+            .unwrap()
+    };
+    let intent = json!({"action": "transfer", "chain_id": 1, "from": ALICE, "token": USDC, "decimals": 6, "recipient": BOB,
+                        "max_spend": {"token": USDC, "decimals": 6, "amount": "0.50"}, "max_validity_secs": 600});
+    let ok = pay(intent.clone(), transfer_auth(BOB, "100000", 1_000_000_300));
+    assert_eq!(ok.decision, Decision::Approved, "{:?}", ok.reasons);
+    assert!(ok.summary.contains("EIP-3009"));
+
+    let r = pay(intent.clone(), transfer_auth(MALLORY, "100000", 1_000_000_300));
+    assert!(codes(&r).contains(&"RECIPIENT_MISMATCH".into()));
+    let r = pay(intent.clone(), transfer_auth(BOB, "600000", 1_000_000_300));
+    assert!(codes(&r).contains(&"AMOUNT_EXCEEDS_INTENT".into()));
+    let r = pay(intent.clone(), transfer_auth(BOB, "100000", 1_000_086_400));
+    assert!(codes(&r).contains(&"VALIDITY_TOO_LONG".into()));
+    // A "login" signature that is really a token transfer is caught.
+    let r = pay(
+        json!({"action": "sign_typed", "chain_id": 1, "primary_type": "Login"}),
+        transfer_auth(MALLORY, "1", 1_000_000_300),
+    );
+    assert_eq!(r.decision, Decision::Rejected);
+    assert!(codes(&r).contains(&"TRANSFER_AUTHORIZATION".into()), "{:?}", codes(&r));
+}

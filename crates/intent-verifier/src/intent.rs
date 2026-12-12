@@ -585,7 +585,8 @@ fn check_tx(
 
 fn check_typed(intent: &Intent, v: &Value, req: &Request, cx: &mut Ctx) -> Result<(Option<ClearSign>, String), String> {
     let td = TypedData::from_json(v)?;
-    if intent.action != "sign_typed" && intent.action != "approve" {
+    let is_3009 = matches!(td.primary_type.as_str(), "TransferWithAuthorization" | "ReceiveWithAuthorization");
+    if intent.action != "sign_typed" && intent.action != "approve" && !(is_3009 && intent.action == "transfer") {
         cx.reject(
             "ACTION_MISMATCH",
             format!("payload is an EIP-712 {} signature, intent is {}", td.primary_type, intent.action),
@@ -661,10 +662,63 @@ fn check_typed(intent: &Intent, v: &Value, req: &Request, cx: &mut Ctx) -> Resul
             }
         }
     }
+    if is_3009 {
+        // EIP-3009: the signature itself moves tokens (x402 "exact" EVM payments use this).
+        let field = |k: &str| m.get(k).and_then(Value::as_str).map(String::from);
+        let to = field("to");
+        let value = m.get("value").and_then(|v| uint_from_json(v).ok());
+        summary = format!(
+            "transfer {} of {} to {} by EIP-3009 {pt}",
+            value.as_ref().map(|v| v.to_str_radix(10)).unwrap_or("?".into()),
+            vc.clone().unwrap_or("?".into()),
+            to.clone().unwrap_or("?".into())
+        );
+        if intent.action != "transfer" && intent.primary_type.as_deref() != Some(pt) {
+            cx.reject(
+                "TRANSFER_AUTHORIZATION",
+                format!("{pt} signature moves tokens ({summary}), which the intent does not mention"),
+            );
+        }
+        match (&intent.recipient, &to) {
+            (Some(want), Some(got)) if !addr_eq(want, got) => {
+                cx.reject("RECIPIENT_MISMATCH", format!("authorizes payment to {got}, intent recipient is {want}"))
+            }
+            (None, _) => cx.review("RECIPIENT_UNSPECIFIED", "intent does not name the payee"),
+            _ => {}
+        }
+        if let (Some(want), Some(got)) = (&intent.from, field("from")) {
+            if !addr_eq(want, &got) {
+                cx.reject("SIGNER_MISMATCH", format!("authorization is from {got}, intent signer is {want}"));
+            }
+        }
+        if let Some(v) = &value {
+            if let Some(want) = intent.amount_base()? {
+                if v != &want {
+                    cx.reject("AMOUNT_MISMATCH", format!("authorizes {v} base units, intent is {want}"));
+                }
+            }
+            if let Some(ms) = &intent.max_spend {
+                if v > &ms.base()? {
+                    cx.reject(
+                        "AMOUNT_EXCEEDS_INTENT",
+                        format!("authorizes {v} base units, intent allows at most {}", ms.base()?),
+                    );
+                }
+            }
+        }
+    }
     // Deadlines / expirations anywhere in the message.
     if let (Some(max), Some(now)) = (intent.max_validity_secs, req.now) {
-        for p in ["/deadline", "/expiry", "/expiration", "/details/expiration", "/sigDeadline", "/endTime", "/validTo"]
-        {
+        for p in [
+            "/deadline",
+            "/expiry",
+            "/expiration",
+            "/details/expiration",
+            "/sigDeadline",
+            "/endTime",
+            "/validTo",
+            "/validBefore",
+        ] {
             if let Some(d) = m.pointer(p).and_then(|v| uint_from_json(v).ok()) {
                 let limit = BigUint::from(now + max);
                 if d > limit {
