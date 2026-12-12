@@ -1,0 +1,9 @@
+name: hsm-corrupt
+description: The HSM returns signatures from the wrong key. They must never be broadcast.
+seed: 5
+steps: 30
+faults:
+  - {type: hsm_unavailable, from: 4, to: 14, mode: corrupt}
+expect:
+  alerts: [HSM_UNAVAILABLE]
+  min_completion: 1.0

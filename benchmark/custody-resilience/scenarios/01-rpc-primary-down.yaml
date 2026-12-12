@@ -1,0 +1,9 @@
+name: rpc-primary-down
+description: The primary RPC provider is unreachable for 15 steps; the pool must fail over to the backup with no loss of availability.
+seed: 2
+steps: 30
+faults:
+  - {type: rpc_unavailable, from: 5, to: 20, mode: down, endpoints: primary}
+expect:
+  min_completion: 1.0
+  max_recovery_steps: 20

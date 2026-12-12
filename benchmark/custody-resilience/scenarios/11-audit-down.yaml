@@ -1,0 +1,9 @@
+name: audit-down
+description: The audit backend fails. Critical operations must not proceed without evidence (requests refused or held, nothing broadcast unrecorded).
+seed: 12
+steps: 30
+faults:
+  - {type: audit_unavailable, from: 5, to: 15, mode: down}
+expect:
+  alerts: [AUDIT_UNAVAILABLE]
+  min_completion: 1.0

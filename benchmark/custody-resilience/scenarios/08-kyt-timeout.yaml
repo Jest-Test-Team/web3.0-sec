@@ -1,0 +1,9 @@
+name: kyt-timeout
+description: The KYT provider times out. The service must fail closed (hold), then screen and release after recovery.
+seed: 9
+steps: 30
+faults:
+  - {type: kyt_timeout, from: 2, to: 20, mode: timeout}
+expect:
+  alerts: [KYT_UNAVAILABLE]
+  min_completion: 1.0

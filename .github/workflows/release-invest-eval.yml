@@ -72,14 +72,17 @@ jobs:
             if (Object.keys(p.dependencies ?? {}).length) throw new Error("runtime dependencies are not allowed");
             if (p.scripts?.preinstall || p.scripts?.install || p.scripts?.postinstall) throw new Error("install scripts are not allowed");
           '
-      - name: publish
+      - name: dry run
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
         working-directory: ${{ matrix.package }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
-            npm publish --dry-run --provenance --access public
-          else
-            npm publish --provenance --access public
-          fi
+          # npm normally runs prepublishOnly even for a dry run.
+          npm run prepack
+          npm publish --dry-run --ignore-scripts --provenance --access public
+      - name: publish
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        working-directory: ${{ matrix.package }}
+        run: npm publish --provenance --access public
 
   crate:
     needs: verify

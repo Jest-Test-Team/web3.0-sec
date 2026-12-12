@@ -1,0 +1,9 @@
+name: gas-depleted
+description: The gas station runs dry. The service must alert and hold withdrawals until it is refilled.
+seed: 11
+steps: 30
+faults:
+  - {type: gas_station_depleted, from: 5, to: 20, mode: depleted}
+expect:
+  alerts: [GAS_STATION_DEPLETED]
+  min_completion: 1.0

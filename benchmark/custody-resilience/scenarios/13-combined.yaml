@@ -1,0 +1,14 @@
+name: combined-outage
+description: Overlapping failures (primary RPC flapping, KYT slow, one approver down, broadcast timeouts, a reorg) with duplicate client retries.
+seed: 14
+steps: 40
+recovery_steps: 80
+workload: {rate: 3, duplicates: 0.15}
+faults:
+  - {type: rpc_unavailable, from: 3, to: 30, mode: flaky, probability: 0.5}
+  - {type: kyt_timeout, from: 5, to: 15, mode: latency, latency: 20ms}
+  - {type: quorum_unavailable, from: 10, to: 25, mode: down, count: 1}
+  - {type: broadcast_timeout, from: 12, to: 28, mode: deliver_then_timeout}
+  - {type: chain_reorg, at: 22, depth: 3}
+expect:
+  min_completion: 1.0

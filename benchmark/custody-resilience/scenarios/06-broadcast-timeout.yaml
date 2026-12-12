@@ -1,0 +1,9 @@
+name: broadcast-timeout
+description: Nodes accept transactions but the service sees timeouts. Retrying must reuse the same signed transaction, so nothing is paid twice.
+seed: 7
+steps: 30
+faults:
+  - {type: broadcast_timeout, from: 3, to: 20, mode: deliver_then_timeout}
+expect:
+  alerts: [BROADCAST_UNKNOWN]
+  min_completion: 1.0

@@ -108,7 +108,31 @@ def scope_npm_docs(stage, manifest):
                 server["args"].insert(1, f"--package={manifest['name']}")
         desktop.write_text(json.dumps(config, indent=2) + "\n")
 
+
+def check_npm_version(version):
+    manifests = {Path("packages") / path / "package.json": name for path, name in NPM.items()}
+    versions = {path: read_json(path)["version"] for path in manifests}
+    mismatches = [
+        f"{scoped(manifests[path])} ({path}): expected version {expected} from the manifest, "
+        f"received {version} as the release input."
+        for path, expected in versions.items() if version != expected
+    ]
+    if not mismatches:
+        return
+    manifest_versions = set(versions.values())
+    if len(manifest_versions) == 1:
+        expected, = manifest_versions
+        version_input = f"version={expected}"
+    else:
+        mismatches.append("Align all six npm manifest versions and their workspace dependency ranges on main first.")
+        version_input = "version set to the shared manifest version"
+    mismatches.append("For a dry run, dispatch release-packages.yml on main with channel=npm, "
+                      f"{version_input}, source_sha set to the selected main commit, and publish=false.")
+    raise SystemExit("\n".join(mismatches))
+
+
 def npm_build(version, directory):
+    check_npm_version(version)
     with tempfile.TemporaryDirectory() as scratch:
         scratch = Path(scratch)
         installed = scratch / "node_modules" / "@jef-ai"
@@ -117,8 +141,8 @@ def npm_build(version, directory):
         for path, name in NPM.items():
             source = Path("packages") / path
             manifest = read_json(source / "package.json")
-            need(manifest["name"] == name and manifest["version"] == version and not manifest.get("private"),
-                 f"{path}: unexpected package name, version or visibility")
+            need(manifest["name"] == name and not manifest.get("private"),
+                 f"{path}: unexpected package name or visibility")
             need(not any(manifest.get("scripts", {}).get(key) for key in (
                 "preinstall", "install", "postinstall", "prepublish", "prepare", "prepublishOnly",
             )), f"{name}: review lifecycle scripts")
@@ -286,11 +310,18 @@ def crate_plan(version, directory):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("npm-build", "npm-publish", "crate-build", "crate-plan"))
+    parser.add_argument("command", choices=("npm-check-version", "npm-build", "npm-publish", "crate-build", "crate-plan"))
     parser.add_argument("version")
-    parser.add_argument("directory", type=Path)
+    parser.add_argument("directory", type=Path, nargs="?")
     args = parser.parse_args()
     need(re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", args.version), "Use a stable X.Y.Z version")
+    if args.command == "npm-check-version":
+        if args.directory is not None:
+            parser.error("npm-check-version does not take a directory")
+        check_npm_version(args.version)
+        return
+    if args.directory is None:
+        parser.error(f"{args.command} requires a directory")
     directory = args.directory.resolve()
     if args.command.endswith("-build"):
         need(Path.cwd().resolve() not in (directory, *directory.parents), "Use an output directory outside the checkout")

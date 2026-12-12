@@ -4,6 +4,7 @@ use (
 	./agents/siem-connector
 	./go/ceg
 	./go/cegtypes
+	./go/custody-chaos
 	./go/evidence
 	./go/intel-collector
 	./go/intel-sdk
@@ -20,6 +21,7 @@ use (
 replace (
 	github.com/Jest-Test-Team/web3.0-sec/agents/siem-connector v0.1.0 => ./agents/siem-connector
 	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.0 => ./go/cegtypes
+	github.com/Jest-Test-Team/web3.0-sec/go/custody-chaos v0.1.0 => ./go/custody-chaos
 	github.com/Jest-Test-Team/web3.0-sec/go/evidence v0.1.0 => ./go/evidence
 	github.com/Jest-Test-Team/web3.0-sec/go/intel-collector v0.1.0 => ./go/intel-collector
 	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.0 => ./go/intel-sdk

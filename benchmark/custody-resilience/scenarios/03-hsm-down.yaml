@@ -1,0 +1,10 @@
+name: hsm-down
+description: The HSM is unavailable. Signing must stop safely (no unsigned or mis-signed broadcast) and resume after recovery.
+seed: 4
+steps: 30
+faults:
+  - {type: hsm_unavailable, from: 4, to: 18, mode: down}
+expect:
+  alerts: [HSM_UNAVAILABLE]
+  min_completion: 1.0
+  max_recovery_steps: 20

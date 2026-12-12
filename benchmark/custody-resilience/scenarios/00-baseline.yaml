@@ -1,0 +1,7 @@
+name: baseline
+description: No faults. Every invariant must hold and every policy-compliant withdrawal must complete.
+seed: 1
+steps: 30
+expect:
+  min_completion: 1.0
+  max_recovery_steps: 20

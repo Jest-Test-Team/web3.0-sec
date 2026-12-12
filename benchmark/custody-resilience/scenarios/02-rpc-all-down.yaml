@@ -1,0 +1,10 @@
+name: rpc-all-down
+description: Every RPC endpoint hangs. Withdrawals must queue (not fail, not double-send) and drain after recovery.
+seed: 3
+steps: 30
+faults:
+  - {type: rpc_unavailable, from: 5, to: 20, mode: timeout, endpoints: all}
+expect:
+  alerts: [RPC_UNAVAILABLE]
+  min_completion: 1.0
+  max_recovery_steps: 30

@@ -112,7 +112,7 @@ type Firewall struct {
 	intent  *intent.Verifier
 	kyt     KYT
 	stepup  *stepup.Manager
-	log     *declog.Log
+	log     DecisionLog
 	Now     func() time.Time
 }
 
@@ -123,7 +123,14 @@ type Deps struct {
 	Intent  *intent.Verifier
 	KYT     KYT
 	StepUp  *stepup.Manager
-	Log     *declog.Log
+	Log     DecisionLog
+}
+
+// DecisionLog records decisions; *declog.Log in production, a wrapper in fault-injection tests.
+type DecisionLog interface {
+	Append(ctx context.Context, entry any) (*declog.Record, error)
+	Recent(n int) []declog.Record
+	Head() (uint64, string)
 }
 
 // New builds a firewall. Intent and Signers are required.
@@ -133,6 +140,9 @@ func New(cfg *Config, d Deps) (*Firewall, error) {
 	}
 	if d.Store == nil {
 		d.Store = store.NewMemory()
+	}
+	if l, ok := d.Log.(*declog.Log); ok && l == nil {
+		d.Log = nil // a typed nil would look configured
 	}
 	f := &Firewall{cfg: cfg, agents: map[string]*AgentPolicy{}, signers: d.Signers, store: d.Store, intent: d.Intent,
 		kyt: d.KYT, stepup: d.StepUp, log: d.Log, Now: time.Now}
@@ -156,7 +166,7 @@ func (f *Firewall) Store() store.Store { return f.store }
 func (f *Firewall) StepUpManager() *stepup.Manager { return f.stepup }
 
 // Log exposes the decision log (may be nil).
-func (f *Firewall) Log() *declog.Log { return f.log }
+func (f *Firewall) Log() DecisionLog { return f.log }
 
 // Agent returns an agent's policy.
 func (f *Firewall) Agent(id string) *AgentPolicy { return f.agents[id] }
@@ -220,7 +230,8 @@ func (f *Firewall) record(ctx context.Context, d *Decision, req Request, extra m
 		return
 	}
 	e := map[string]any{"type": "payment.decision", "agent": d.Agent, "outcome": d.Outcome, "payment_id": d.PaymentID,
-		"binding": d.Binding, "reasons": d.Reasons, "url": req.URL, "purpose": req.Purpose, "dry_run": req.DryRun}
+		"binding": d.Binding, "reasons": d.Reasons, "url": req.URL, "purpose": req.Purpose, "dry_run": req.DryRun,
+		"idempotency_key": req.IdempotencyKey}
 	if d.Requirement != nil {
 		e["requirement"] = d.Requirement
 	}

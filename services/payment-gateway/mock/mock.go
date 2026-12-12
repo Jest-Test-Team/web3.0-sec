@@ -25,7 +25,9 @@ type Facilitator struct {
 	used     map[string]bool     // asset|from|nonce
 	balances map[string]*big.Int // asset|holder; nil map entry = unlimited
 	Settled  []x402.SettlementResponse
-	Now      func() time.Time
+	// Transfers records every settled authorization (for reconciliation checks).
+	Transfers []Transfer
+	Now       func() time.Time
 	// FailSettle makes every settlement fail with this reason (fault injection).
 	FailSettle string
 }
@@ -144,7 +146,20 @@ func (f *Facilitator) Settle(p x402.PaymentPayload, r x402.PaymentRequirements) 
 	tx := "0x" + hex.EncodeToString(evm.Keccak256([]byte(asset+a.From+a.Nonce)))
 	s := x402.SettlementResponse{Success: true, Payer: a.From, Transaction: tx, Network: r.Network, Amount: a.Value}
 	f.Settled = append(f.Settled, s)
+	f.Transfers = append(f.Transfers, Transfer{Tx: tx, Asset: asset, From: a.From, To: a.To, Value: a.Value, Nonce: a.Nonce})
 	return s
+}
+
+// Transfer is one settled authorization.
+type Transfer struct {
+	Tx, Asset, From, To, Value, Nonce string
+}
+
+// Ledger returns a copy of the settled transfers.
+func (f *Facilitator) Ledger() []Transfer {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]Transfer(nil), f.Transfers...)
 }
 
 // Handler serves POST /verify, POST /settle and GET /supported.

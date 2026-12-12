@@ -1,0 +1,9 @@
+name: travel-rule-down
+description: The Travel Rule network is down. Withdrawals above the threshold must be held, not sent without counterparty data.
+seed: 10
+steps: 30
+faults:
+  - {type: travel_rule_unavailable, from: 2, to: 20, mode: down}
+expect:
+  alerts: [TRAVEL_RULE_UNAVAILABLE]
+  min_completion: 1.0

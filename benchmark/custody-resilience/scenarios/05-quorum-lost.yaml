@@ -1,0 +1,9 @@
+name: quorum-lost
+description: Two of three approvers are unreachable (quorum 2). Withdrawals must wait for the quorum, never execute on fewer approvals.
+seed: 6
+steps: 30
+faults:
+  - {type: quorum_unavailable, from: 3, to: 18, mode: down, count: 2}
+expect:
+  alerts: [QUORUM_UNAVAILABLE]
+  min_completion: 1.0

@@ -1,0 +1,12 @@
+name: concurrent-burst
+description: 300 parallel withdrawals plus 25 concurrent copies of one request against a tight window budget. The budget must hold exactly and the duplicate must execute once.
+seed: 13
+steps: 20
+custody:
+  window_max: 2000000000000000000
+  accounts: {alice: 10000000000000000000}
+workload: {rate: 1}
+faults:
+  - {type: concurrent_requests, at: 5, burst: 300, same_id: 25}
+expect:
+  min_completion: 1.0

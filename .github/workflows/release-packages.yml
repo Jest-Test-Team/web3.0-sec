@@ -52,6 +52,10 @@ jobs:
           git checkout -q --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$RELEASE_SHA" ]]
 
+      - name: Check npm manifest versions
+        if: inputs.channel == 'npm'
+        run: python3 tools/release-packages.py npm-check-version "$RELEASE_VERSION"
+
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: inputs.channel == 'npm'
         with:
