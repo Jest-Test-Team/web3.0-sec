@@ -107,3 +107,47 @@ Deviations and notes:
   - `schemas/fixtures/chain-event-transfer.json`
   - local edits to `.github/workflows/ci.yml`
 - Nothing has been published.
+
+## Phase 4 — P2: H1, N6 ML-DSA, N3 (2026-12-12) ✅
+
+| Plan item | Status |
+|---|---|
+| H1 x402 (402 challenge / payment headers), AP2 intent and cart mandates, MCP payment proxy | done:<br>• x402 v2 and v1, `exact` scheme with EIP-3009<br>• AP2 SD-JWT mandates bound to the payment (`ceg-x402-binding-v1`)<br>• npm `ceg-payment-firewall` MCP proxy (`paid_fetch`, `payment_quote`, budget and status tools) |
+| H1 controls: user intent vs actual payment (H2), per-agent budget, rate and allowlist with atomic deduction, idempotency keys, prompt-injection heuristics, KYT (E1), passkey step-up, signed decision log (N1/N6) | done; the 1,000-parallel-payments test cannot overspend (memory and Postgres stores) |
+| H1 pluggable signing: local key, SoftHSM through PKCS#11 | done |
+| H1 ships as: Go service + sidecar, npm client + MCP, Rust client crate, `ceg pay` | done (`services/payment-gateway`, `packages/payment-firewall`, `crates/payment-client`) |
+| N6 ML-DSA-65 (FIPS 204) and composite ML-DSA-65 + Ed25519; algorithm registry; migration tests; criterion benchmarks (size, speed, memory) | done; NIST ACVP vectors reproduced; Go `crypto/mldsa` interop is byte-identical; results in `docs/benchmarks/n6-signing.md` |
+| N3 the ten fault injectors from ref.txt | done; network faults through Toxiproxy, reorgs on anvil (`evm_revert`) and in the simulator |
+| N3 the five financial invariants as checkers | done (INV-01..05), also usable on observations exported from other systems (`custody-chaos check`) |
+| N3 YAML scenarios, Docker/K8s runner, published resilience report | done: 32 scenarios; compose lab (anvil + Toxiproxy + SoftHSM2); Kubernetes Job with ConfigMap scenarios; `benchmark/custody-resilience/results` (32/32) |
+| N3 targets: H1 and a reference custody service | done; 7 negative controls (one safeguard off each) are each caught by the intended invariant |
+
+Verification:
+- `make test` passes: 121 Rust tests, all 14 Go modules, and 77 TS tests.
+- `cargo fmt` and `clippy -D warnings` are clean. There is no vendoring or codegen drift.
+- `make it` against the local lab (anvil, Postgres, Toxiproxy) passes. This covers the custody-chaos anvil scenarios and the H1 Postgres store.
+- Phase 4 modules pass under `-race`: payment-gateway, and custody-chaos including all 27 simulated scenarios.
+- The PKCS#11 signer was tested against SoftHSM2.
+- `make chaos-lab` passes 32/32 in Docker: simulated scenarios, anvil, Toxiproxy, and a SoftHSM2-held hot-wallet key.
+- H1 packages were checked with dry runs: `npm pack --dry-run` for `ceg-payment-firewall` and `cargo publish --dry-run` for `ceg-payment-client`.
+
+Findings and fixes:
+- **N3 found two H1 defects, fixed in `4a0a730`:**
+  - With the decision log down, H1 still approved and signed payments. It now denies with `AUDIT_UNAVAILABLE` instead.
+  - When a paid request's response was lost after the merchant settled, H1 refunded the budget for money that had already left. Such payments now stay pending and are reconciled against EIP-3009 `authorizationState`.
+
+  Both scenarios pass after the fix. Unit tests pin the behaviour.
+- **Dependabot:** `golang.org/x/crypto` and the npm dev tooling were patched (`7533c48`). No alerts are open on GitHub.
+  - Three modules now declare `go 1.26.0`, because x/crypto requires it.
+  - zod 3.25.76 stays pinned as a dev-only dependency of the n8n packages, because n8n-workflow pins it exactly.
+- **H2 gained EIP-3009 authorization checks** (`6c7ec38`), which H1 uses for x402 `exact` payments.
+
+Deviations and notes:
+- **GitHub Actions (N3 `custody-chaos`, and those for N1, N2 and N6) come in Phase 7**, together with the Marketplace mirror split. The N3 Docker image and the Make targets are what that Action will wrap.
+- **Your commit `fbdc1e7` included my in-progress N3 work.** It went in together with your release-workflow, package.json, pnpm-lock and `tools/release-packages.py` changes. I left that commit as it is, and N3 was completed on top of it in `4a300ae`.
+- **Payment-gateway target limitation:** H1's chaos target uses the mock x402 facilitator, so settlement in those scenarios is simulated. The custody target also runs against anvil.
+- **Still open from earlier phases:**
+  - `.ignore/ref.txt` is no longer on disk. The N3 requirements came from the session transcript.
+  - `go/ceg/ceg` is still in history.
+  - The files listed in Phase 3 that this work did not create are still untouched.
+- Nothing has been published.
