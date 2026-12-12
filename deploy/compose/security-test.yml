@@ -1,0 +1,29 @@
+# DAST / IAST / RASP test target for .github/workflows/ci-sec-check.yml.
+# Serves the Intelligence API over the synthetic mock dataset (no vendor keys, no secrets).
+#   docker compose -f deploy/compose/security-test.yml up --build --wait
+#   curl -fsS http://127.0.0.1:8080/healthz
+#   security/rasp/regression.sh http://127.0.0.1:8080 disabled
+#   docker compose -f deploy/compose/security-test.yml down -v
+name: ceg-security-test
+services:
+  intel-mock:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/go-service.Dockerfile
+      args:
+        CMD: ./go/intel-sdk/cmd/intel-mock
+        BUILD_IMAGE: golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1
+        # :debug-nonroot adds busybox so the healthcheck below can run inside the container.
+        RUNTIME_IMAGE: gcr.io/distroless/static-debian12:debug-nonroot@sha256:d5563cc7f2f44313f332e91138cc8c6a158899afeeeab2fce3b0f9ccdb3cf9ee
+    image: ceg-security-test/intel-mock:local
+    command: ["-addr", ":8080"]
+    ports: ["127.0.0.1:${SECURITY_TEST_PORT:-8080}:8080"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/busybox/wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
