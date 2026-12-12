@@ -231,6 +231,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceg-payment-client"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "serde",
+ "serde_json",
+ "sha2",
+ "ureq",
+]
+
+[[package]]
 name = "ceg-policy"
 version = "0.1.0"
 dependencies = [

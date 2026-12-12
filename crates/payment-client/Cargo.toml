@@ -1,0 +1,19 @@
+[package]
+name = "ceg-payment-client"
+description = "Client for the Agent Payment Firewall: let AI agents pay x402 resources through a gateway that enforces budgets, allowlists, KYT, intent checks, AP2 mandates and passkey step-up, without holding a wallet key"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["x402", "ap2", "agent-payments", "ai-agent", "payments"]
+categories = ["cryptography::cryptocurrencies", "web-programming::http-client"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+base64 = "0.23"
+ureq = { version = "3", features = ["json"] }
