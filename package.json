@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.10.0",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "codegen": "cargo run -q -p ceg-types --bin ceg-gen-schemas -- schemas && node tools/gen-ts-types.ts",
     "build": "pnpm -r build",
@@ -14,5 +16,10 @@
     "@types/node": "^26.6.12",
     "json-schema-to-typescript": "^16.0.0",
     "typescript": "^7.0.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "zod": "^4.6.6"
+    }
   }
 }
