@@ -41,10 +41,18 @@ def need(condition, message):
 
 
 def download(module, revision, env):
-    return json.loads(output("go", "mod", "download", "-json", f"{REPO}/{module}@{revision}", env=env))
+    result = subprocess.run(("go", "mod", "download", "-json", f"{REPO}/{module}@{revision}"),
+                            stdout=subprocess.PIPE, text=True, env=env)
+    try:
+        data = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        data = {}
+    need(result.returncode == 0 and not data.get("Error"),
+         f"{module}@{revision} ({env['GOPROXY']}): {data.get('Error') or f'go mod download exited {result.returncode}'}")
+    return data
 
 
-def public_probe(revision, sha=None):
+def public_probe(revision, sha=None, hint=""):
     with tempfile.TemporaryDirectory() as scratch, ThreadPoolExecutor(max_workers=4) as workers:
         env = {
             **os.environ, "GOWORK": "off", "GOFLAGS": "", "GOPRIVATE": "",
@@ -63,8 +71,14 @@ def public_probe(revision, sha=None):
                  and direct["GoModSum"] == proxy["GoModSum"], f"{module}: direct and public proxy disagree")
             print(f"{module}: direct and public proxy agree on {proxy['Version']}", flush=True)
 
-        for _ in workers.map(probe, MODULES):
-            pass
+        def attempt(module):
+            try:
+                probe(module)
+            except SystemExit as error:
+                return str(error).removeprefix("::error::").replace("%0A", "\n").replace("%25", "%")
+
+        errors = [error for error in workers.map(attempt, MODULES) if error]
+        need(not errors, "\n".join(errors + [hint] if hint else errors))
 
 
 def verify(version, sha, refs):
@@ -139,7 +153,9 @@ def publish(version, sha, refs):
         git = ("git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")
         run(*git, "push", "--dry-run", "--atomic", *leases, REMOTE, *refspecs)
         run(*git, "push", "--atomic", *leases, REMOTE, *refspecs)
-    public_probe(version, sha)
+    public_probe(version, sha, hint=(
+        f"All Go tags for {version} point at {sha}. proxy.golang.org and sum.golang.org can serve a cached "
+        "'unknown revision' for a while after the tags appear. Keep the tags and rerun the failed go job later."))
 
 
 def main():
