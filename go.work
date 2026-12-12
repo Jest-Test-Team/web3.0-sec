@@ -19,17 +19,17 @@ use (
 
 // Untagged sibling modules resolve locally; published go.mod files carry plain version requirements.
 replace (
-	github.com/Jest-Test-Team/web3.0-sec/agents/siem-connector v0.1.0 => ./agents/siem-connector
-	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.0 => ./go/cegtypes
-	github.com/Jest-Test-Team/web3.0-sec/go/custody-chaos v0.1.0 => ./go/custody-chaos
-	github.com/Jest-Test-Team/web3.0-sec/go/evidence v0.1.0 => ./go/evidence
-	github.com/Jest-Test-Team/web3.0-sec/go/intel-collector v0.1.0 => ./go/intel-collector
-	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.0 => ./go/intel-sdk
-	github.com/Jest-Test-Team/web3.0-sec/go/intent v0.1.0 => ./go/intent
-	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval v0.1.0 => ./go/invest-eval
-	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval/anthropic v0.1.0 => ./go/invest-eval/anthropic
-	github.com/Jest-Test-Team/web3.0-sec/go/signing v0.1.0 => ./go/signing
-	github.com/Jest-Test-Team/web3.0-sec/go/travelrule v0.1.0 => ./go/travelrule
-	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.0 => ./go/wasmhost
-	github.com/Jest-Test-Team/web3.0-sec/services/payment-gateway v0.1.0 => ./services/payment-gateway
+	github.com/Jest-Test-Team/web3.0-sec/agents/siem-connector v0.1.1 => ./agents/siem-connector
+	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.1 => ./go/cegtypes
+	github.com/Jest-Test-Team/web3.0-sec/go/custody-chaos v0.1.1 => ./go/custody-chaos
+	github.com/Jest-Test-Team/web3.0-sec/go/evidence v0.1.1 => ./go/evidence
+	github.com/Jest-Test-Team/web3.0-sec/go/intel-collector v0.1.1 => ./go/intel-collector
+	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.1 => ./go/intel-sdk
+	github.com/Jest-Test-Team/web3.0-sec/go/intent v0.1.1 => ./go/intent
+	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval v0.1.1 => ./go/invest-eval
+	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval/anthropic v0.1.1 => ./go/invest-eval/anthropic
+	github.com/Jest-Test-Team/web3.0-sec/go/signing v0.1.1 => ./go/signing
+	github.com/Jest-Test-Team/web3.0-sec/go/travelrule v0.1.1 => ./go/travelrule
+	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.1 => ./go/wasmhost
+	github.com/Jest-Test-Team/web3.0-sec/services/payment-gateway v0.1.1 => ./services/payment-gateway
 )
