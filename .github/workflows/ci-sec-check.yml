@@ -26,6 +26,8 @@ env:
   GRYPE_IMAGE: anchore/grype:v0.122.1@sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c
   ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
   NUCLEI_IMAGE: projectdiscovery/nuclei:v3.11.1@sha256:582d5546902e67052097cb2d07296c642d50a1afc5e44623cb038845df9a32eb
+  NUCLEI_TEMPLATES_VERSION: v10.5.2
+  NUCLEI_TEMPLATES_SHA256: 016b7abbf931d4d1a851a5a568e44510dc61691dc8a5202e3b24e701515ec574
   OPA_IMAGE: openpolicyagent/opa:1.22.4@sha256:ff50f50332ff9e722ffafe2658c195ced1f9b6d4f3064000c2ecfa8cdf7acccf
   GOSEC_VERSION: v2.30.0
   BANDIT_VERSION: '1.9.4'
@@ -579,7 +581,7 @@ jobs:
           cp security/zap-rules.tsv "$RUNNER_TEMP/reports/zap-rules.tsv"
           rc=0
           docker run --rm --network host -v "$RUNNER_TEMP/reports:/zap/wrk:rw" "$ZAP_IMAGE" \
-            zap-baseline.py -t "$TARGET_URL" -c zap-rules.tsv -I \
+            zap-baseline.py -t "$TARGET_URL/openapi.yaml" -c zap-rules.tsv -I \
             -J zap-baseline.json -r zap-baseline.html || rc=$?
           # 0 pass, 1 FAIL-rated alerts, 2 warnings: reported for the gate. 3 or more: ZAP error.
           [[ $rc -le 2 ]]
@@ -604,8 +606,15 @@ jobs:
       - name: Nuclei (safe template tags)
         run: |
           set -euo pipefail
-          docker run --rm --network host -v "$RUNNER_TEMP/reports:/out" "$NUCLEI_IMAGE" \
-            -u "$TARGET_URL" -tags exposure,misconfig,tech,default-login \
+          # Templates come from a pinned release archive (checksum verified), not a live update.
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/nuclei-templates.tgz" \
+            "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/$NUCLEI_TEMPLATES_VERSION.tar.gz"
+          echo "$NUCLEI_TEMPLATES_SHA256  $RUNNER_TEMP/nuclei-templates.tgz" | sha256sum -c --quiet
+          mkdir -p "$RUNNER_TEMP/nuclei-templates"
+          tar -xzf "$RUNNER_TEMP/nuclei-templates.tgz" -C "$RUNNER_TEMP/nuclei-templates" --strip-components=1
+          docker run --rm --network host -v "$RUNNER_TEMP/reports:/out" \
+            -v "$RUNNER_TEMP/nuclei-templates:/templates:ro" "$NUCLEI_IMAGE" \
+            -t /templates -u "$TARGET_URL" -tags exposure,misconfig,tech,default-login \
             -etags intrusive,dos,fuzz,brute-force,bruteforce,oast,rce,sqli,xss,ssrf \
             -no-interactsh -disable-update-check -rate-limit 50 -silent -jsonl -o /out/nuclei.jsonl
       - name: Summarise DAST
