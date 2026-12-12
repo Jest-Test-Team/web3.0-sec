@@ -1,0 +1,53 @@
+# SOC dashboard demo for the On-chain SIEM Connector (H3).
+#   docker compose -f deploy/compose/soc-demo.yml up -d --build
+#   Grafana:     http://127.0.0.1:3000  (CEG_GRAFANA_PORT to change; dashboard "Web3 SOC: ChainEvidence Guard")
+#   OpenSearch:  http://127.0.0.1:9200/ceg-alerts/_search
+# The siem-demo service replays a scripted incident (all ten rules fire) every minute and ships the
+# findings to OpenSearch (OCSF documents), to an OpenTelemetry collector (OTLP logs) and to
+# stdout as CEF. Security is disabled and ports are bound to localhost: demo only.
+name: ceg-soc-demo
+services:
+  opensearch:
+    image: opensearchproject/opensearch:2.19.2
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports: ["127.0.0.1:9200:9200"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:9200/_cluster/health || exit 1"]
+      interval: 5s
+      retries: 60
+
+  otel-collector:
+    image: otel/opentelemetry-collector:0.128.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes: ["./soc-demo/otel-collector.yaml:/etc/otelcol/config.yaml:ro"]
+    ports: ["127.0.0.1:4318:4318"]
+
+  siem-demo:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/go-service.Dockerfile
+      args: { CMD: ./agents/siem-connector/cmd/siem-connector }
+    command: ["-demo", "-demo-loop", "60s", "-config", "/config/siem-demo.json"]
+    volumes: ["./soc-demo/siem-demo.json:/config/siem-demo.json:ro"]
+    depends_on:
+      opensearch: { condition: service_healthy }
+      otel-collector: { condition: service_started }
+    restart: on-failure
+
+  grafana:
+    image: grafana/grafana:12.0.2
+    environment:
+      GF_INSTALL_PLUGINS: grafana-opensearch-datasource
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/web3-soc.json
+    volumes:
+      - ./soc-demo/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./soc-demo/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:${CEG_GRAFANA_PORT:-3000}:3000"]
+    depends_on:
+      opensearch: { condition: service_healthy }

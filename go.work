@@ -1,6 +1,7 @@
 go 1.27.1
 
 use (
+	./agents/siem-connector
 	./go/ceg
 	./go/cegtypes
 	./go/evidence
@@ -13,6 +14,7 @@ use (
 
 // Untagged sibling modules resolve locally; published go.mod files carry plain version requirements.
 replace (
+	github.com/Jest-Test-Team/web3.0-sec/agents/siem-connector v0.1.0 => ./agents/siem-connector
 	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.0 => ./go/cegtypes
 	github.com/Jest-Test-Team/web3.0-sec/go/evidence v0.1.0 => ./go/evidence
 	github.com/Jest-Test-Team/web3.0-sec/go/intel-collector v0.1.0 => ./go/intel-collector

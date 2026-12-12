@@ -1,0 +1,18 @@
+{
+  "min_severity": "low",
+  "disabled": [],
+  "WalletBalanceAnomaly": { "drop_pct": 30, "rise_pct": 0, "window": "1h", "max_outflow": { "USDC": "250000", "USDT": "250000", "ETH": "100" }, "tags": ["treasury", "hot-wallet"] },
+  "SuspiciousCounterparty": { "min_level": "high", "lookup": true },
+  "UnexpectedTokenApproval": { "spender_allowlist": ["0x000000000022d473030f116ddee9f6b43ac78ba3"], "allow_unlimited": false },
+  "ContractUpgradeDetected": { "expected": { "0x6813eb9362372eef6200f3b1dbc3f819671cba69": ["0x5a7d6b2f92c77fad6ccabd7ee0624e64907eaf3e"] } },
+  "CustodyPolicyViolation": {
+    "destination_allowlist": ["0xf1f6619b38a98d6de0800f1defc0a6399eb6d30c"],
+    "max_amount": { "BTC": "10", "ETH": "250", "*": "1000000" },
+    "daily_limit": { "BTC": "25" },
+    "min_approvals": 2,
+    "allowed_hours_utc": [6, 22]
+  },
+  "AgentSpendAnomaly": { "window": "1h", "max_spend": { "USDC": "300" }, "max_count": 30, "zscore": 4, "min_history": 10, "flag_new_destination": true, "max_denied": 3 },
+  "IntelligenceLabelChanged": { "high_categories": ["sanctions", "phishing", "mixing", "ransomware", "darknet", "scam", "hack", "stolen_funds", "terrorist_financing"] },
+  "ChainReorgDetected": { "high_depth": 3 }
+}

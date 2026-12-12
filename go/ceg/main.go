@@ -8,6 +8,7 @@
 //	ceg evidence verify b.json  verify a bundle offline
 //	ceg eval run -agent …       benchmark an AI investigation agent
 //	ceg collect -config c.json  normalized event stream from intel providers and chains
+//	ceg siem -demo -format cef  Web3 detections to SIEM formats
 package main
 
 import (
@@ -91,4 +92,5 @@ var modules = []module{
 	{"H5", "Blockchain Investigation MCP", "available", "npx crypto-investigation-mcp"},
 	{"E3", "n8n-nodes-crypto-intel", "available", "n8n community node"},
 	{"E4", "crypto-intel-collector", "available", "ceg collect / intel-collector"},
+	{"H3", "On-chain SIEM Connector", "available", "ceg siem / siem-connector"},
 }

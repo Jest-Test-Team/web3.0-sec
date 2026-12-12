@@ -1,0 +1,33 @@
+{
+  "collector": {
+    "interval": "30s",
+    "state": "collector-state.json",
+    "intel": {
+      "providers": ["mock"],
+      "ops": ["risk_score", "labels", "sanctions"],
+      "watch": [{ "chain": "ethereum", "address": "0xd3dfe119538e4c935d507c6d9bb6a336af25f874", "tags": ["counterparty"] }]
+    },
+    "evm": [
+      {
+        "rpc_url_env": "CEG_EVM_RPC_URL",
+        "mainnet_stablecoins": true,
+        "watch": [{ "address": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf", "tags": ["treasury"] }],
+        "contracts": [{ "address": "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf", "tags": ["safe"] }]
+      }
+    ],
+    "ingest": [
+      { "path": "agent-spend.jsonl", "kind": "agent.spend", "label": "payment-firewall" },
+      { "path": "custody-tx.jsonl", "kind": "custody.tx", "label": "custody" }
+    ]
+  },
+  "rules_file": "rules.json",
+  "rules_state": "rules-state.json",
+  "outputs": [
+    { "type": "jsonl", "path": "-", "format": "cef" },
+    { "type": "jsonl", "path": "findings.ocsf.jsonl", "format": "ocsf", "include_events": false },
+    { "type": "syslog", "network": "udp", "address": "127.0.0.1:5514", "min_severity": "medium" },
+    { "type": "webhook", "url": "https://soar.example.invalid/hooks/ceg", "format": "ocsf", "secret_env": "CEG_WEBHOOK_SECRET", "min_severity": "high" },
+    { "type": "otlp", "url": "http://127.0.0.1:4318" },
+    { "type": "opensearch", "url": "http://127.0.0.1:9200", "include_events": true, "template": true }
+  ]
+}
