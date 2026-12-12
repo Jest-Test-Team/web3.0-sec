@@ -1,0 +1,15 @@
+name: softhsm-hot-wallet
+description: The hot wallet key lives in SoftHSM2 (PKCS#11, non-extractable secp256k1). The HSM is taken down mid-run; signing must stop safely and resume.
+chain: anvil
+seed: 44
+steps: 10
+recovery_steps: 40
+custody:
+  confirmations: 2
+  reorg_watch: 4
+  hsm: {module: /usr/lib/softhsm/libsofthsm2.so, token_label: custody-lab, pin_env: CEG_CHAOS_HSM_PIN, key_label: hot-wallet, generate: true}
+faults:
+  - {type: hsm_unavailable, from: 3, to: 6, mode: down}
+expect:
+  alerts: [HSM_UNAVAILABLE]
+  min_completion: 1.0

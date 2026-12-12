@@ -28,7 +28,7 @@ TypeScript and Go through a single WebAssembly module, so nothing is implemented
 | H6 | Cross-chain Risk Monitor | `agents/crosschain-monitor` |
 | H7 | Smart Contract Supply Chain Scanner | `crates/supply-chain-scanner` |
 | H8 | Travel Rule Policy Engine ✅ | `crates/policy-engine`, `go/travelrule` |
-| N3 | Custody Chaos Engineering | `go/custody-chaos` |
+| N3 | Custody Chaos Engineering ✅ | `go/custody-chaos`, `benchmark/custody-resilience` |
 | N4 | Temporal Intelligence Engine | `services/temporal-intel` |
 | N5 | Travel Rule Conformance Fuzzer | `go/travelrule-fuzzer` |
 | N6 | PQC Evidence Signing ✅ | `crates/crypto-signing`, `go/signing`, `packages/signing` |
@@ -55,6 +55,7 @@ go run ./go/ceg intent verify go/intent/examples/permit-phishing-request.json   
 go run ./go/ceg travelrule decide go/travelrule/examples/transfer-sanctioned.json   # H8: exit 4, REJECT
 go run ./go/ceg sign keygen -alg ml-dsa-65+ed25519 -out pq.json   # N6: post-quantum hybrid key
 go run ./go/ceg pay mock & go run ./go/ceg pay help                # H1: agent payment firewall (x402 / AP2)
+go run ./go/ceg chaos run -out chaos-report benchmark/custody-resilience/scenarios   # N3: 27 fault scenarios, 5 invariants
 npx crypto-investigation-mcp --cases-dir ./cases --key analyst.json   # H5 over E2 + N1 (MCP, stdio)
 make test                                       # Rust + Go + TS
 ```

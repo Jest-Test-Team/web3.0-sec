@@ -1,0 +1,12 @@
+# Your own scenarios go in this directory; kustomize ships them to the Job as a ConfigMap.
+name: team-rpc-latency
+description: Example team scenario - the primary RPC is slow (Toxiproxy latency toxic); withdrawals still settle.
+chain: anvil
+seed: 90
+steps: 8
+recovery_steps: 40
+custody: {confirmations: 2, reorg_watch: 4}
+faults:
+  - {type: rpc_unavailable, from: 2, to: 6, mode: latency, latency: 300ms, endpoints: primary}
+expect:
+  min_completion: 1.0

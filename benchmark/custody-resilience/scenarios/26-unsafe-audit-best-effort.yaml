@@ -1,0 +1,9 @@
+name: unsafe-audit-best-effort
+description: "Negative control: operations continue while the audit backend is down, so withdrawals leave custody with no evidence. INV-04 must catch it."
+seed: 26
+steps: 25
+custody: {unsafe: {audit_best_effort: true}}
+faults:
+  - {type: audit_unavailable, from: 3, to: 15, mode: down}
+expect:
+  violations: [INV-04]

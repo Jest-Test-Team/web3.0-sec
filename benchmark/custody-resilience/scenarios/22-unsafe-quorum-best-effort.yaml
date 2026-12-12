@@ -1,0 +1,9 @@
+name: unsafe-quorum-best-effort
+description: "Negative control: withdrawals execute with fewer approvals than the quorum while approvers are down. INV-01 must catch it."
+seed: 22
+steps: 25
+custody: {unsafe: {quorum_best_effort: true}}
+faults:
+  - {type: quorum_unavailable, from: 3, to: 15, mode: down, count: 2}
+expect:
+  violations: [INV-01]

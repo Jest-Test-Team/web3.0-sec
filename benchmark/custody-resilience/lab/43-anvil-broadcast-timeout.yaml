@@ -1,0 +1,14 @@
+name: anvil-broadcast-timeout
+description: The node accepts transactions but the caller sees a timeout. The service must rebroadcast the same signed transaction, never a new one.
+chain: anvil
+seed: 43
+steps: 10
+recovery_steps: 40
+custody: {confirmations: 2, reorg_watch: 4}
+faults:
+  - {type: broadcast_timeout, from: 2, to: 6, mode: deliver_then_timeout}
+  # Without this, failing over to the backup node answers "already known" and resolves the ambiguity.
+  - {type: rpc_unavailable, from: 2, to: 6, mode: down, endpoints: backup}
+expect:
+  alerts: [BROADCAST_UNKNOWN]
+  min_completion: 1.0

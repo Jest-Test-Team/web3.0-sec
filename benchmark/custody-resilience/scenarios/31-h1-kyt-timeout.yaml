@@ -1,0 +1,10 @@
+name: h1-kyt-timeout
+description: KYT screening times out. The firewall must fail closed (deny) rather than pay unscreened payees.
+seed: 31
+target: payment-gateway
+steps: 20
+workload: {rate: 3}
+faults:
+  - {type: kyt_timeout, from: 3, to: 12, mode: timeout}
+expect:
+  alerts: [KYT_UNAVAILABLE]

@@ -1,0 +1,10 @@
+name: unsafe-new-nonce-on-timeout
+description: "Negative control: an ambiguous broadcast is treated as failed and re-signed with a new nonce, so the payment lands twice and the ledger no longer matches the chain. INV-02 and INV-05 must catch it."
+seed: 23
+steps: 25
+custody: {unsafe: {new_nonce_on_timeout: true}}
+faults:
+  - {type: broadcast_timeout, from: 3, to: 12, mode: deliver_then_timeout}
+  - {type: rpc_unavailable, from: 3, to: 12, mode: down, endpoints: backup}
+expect:
+  violations: [INV-02, INV-05]

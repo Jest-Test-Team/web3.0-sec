@@ -105,6 +105,7 @@ func (s *Switch) Trip(ctx context.Context) error {
 	case Down:
 		return fail()
 	case Timeout:
+		s.Hit()
 		<-ctx.Done()
 		return fmt.Errorf("%s: %w: %v", s.Name, ErrInjected, context.DeadlineExceeded)
 	case Latency:

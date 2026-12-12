@@ -1,0 +1,30 @@
+# Custody resilience lab: a local EVM (anvil), Toxiproxy in front of it, and the chaos runner
+# (simulated scenarios + anvil scenarios + a SoftHSM2-signed hot wallet).
+#   docker compose -f benchmark/custody-resilience/compose.yml up --build --exit-code-from custody-chaos
+# The report lands in benchmark/custody-resilience/results/latest/.
+name: custody-resilience
+services:
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:latest
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--chain-id", "31337", "--block-time", "1"]
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://127.0.0.1:8545"]
+      interval: 2s
+      retries: 30
+
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+
+  custody-chaos:
+    build:
+      context: ../..
+      dockerfile: benchmark/custody-resilience/Dockerfile
+    depends_on:
+      anvil: { condition: service_healthy }
+      toxiproxy: { condition: service_started }
+    environment:
+      CEG_CHAOS_ANVIL_RPC: http://anvil:8545
+      CEG_CHAOS_TOXIPROXY: http://toxiproxy:8474
+      CEG_CHAOS_PROXY_UPSTREAM: anvil:8545
+      CEG_CHAOS_PROXY_URL: http://toxiproxy:18545
+    volumes: ["./results/latest:/report"]

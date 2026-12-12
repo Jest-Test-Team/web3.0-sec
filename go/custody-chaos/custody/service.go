@@ -139,6 +139,9 @@ type Service struct {
 	chainID   uint64
 	alerts    []Alert
 	active    map[string]bool
+	// open is a per-pass circuit breaker: a dependency that failed during this worker pass is
+	// not called again until the next pass.
+	open map[string]bool
 	// Hook, if set, is told about alerts as they are raised.
 	Hook func(Alert)
 }
@@ -166,7 +169,7 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 		return nil, err
 	}
 	s := &Service{cfg: cfg, w: map[string]*Withdrawal{}, available: map[string]uint64{}, held: map[string]uint64{}, debited: map[string]uint64{},
-		window: map[string]uint64{}, nextNonce: n, chainID: id, active: map[string]bool{}}
+		window: map[string]uint64{}, nextNonce: n, chainID: id, active: map[string]bool{}, open: map[string]bool{}}
 	for a, v := range cfg.Accounts {
 		s.available[a] = v
 	}
@@ -194,11 +197,36 @@ func (s *Service) clear(code string) {
 	s.mu.Unlock()
 }
 
+func (s *Service) tripped(dep string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.open[dep]
+}
+
+func (s *Service) trip(dep string, inPass bool) {
+	if !inPass {
+		return
+	}
+	s.mu.Lock()
+	s.open[dep] = true
+	s.mu.Unlock()
+}
+
+type passKey struct{}
+
+func inPass(ctx context.Context) bool { return ctx.Value(passKey{}) != nil }
+
 func (s *Service) audit(ctx context.Context, typ string, w *Withdrawal, tx string, data map[string]string) error {
-	c, cancel := context.WithTimeout(ctx, s.cfg.DepTimeout)
-	defer cancel()
-	err := s.cfg.Audit.Append(c, Event{Type: typ, IntentID: w.ID, TxHash: tx, Data: data})
+	var err error
+	if s.tripped("audit") {
+		err = errors.New("audit backend unavailable (circuit open)")
+	} else {
+		c, cancel := context.WithTimeout(ctx, s.cfg.DepTimeout)
+		err = s.cfg.Audit.Append(c, Event{Type: typ, IntentID: w.ID, TxHash: tx, Data: data})
+		cancel()
+	}
 	if err != nil {
+		s.trip("audit", inPass(ctx))
 		s.raise("AUDIT_UNAVAILABLE", "audit backend: %v", err)
 		if s.cfg.Unsafe.AuditBestEffort {
 			return nil
@@ -318,9 +346,18 @@ func (s *Service) hold(ctx context.Context, w *Withdrawal, reason string) {
 // checks runs KYT, Travel Rule and the approval quorum; it ends approved, held or rejected.
 func (s *Service) checks(ctx context.Context, w *Withdrawal) {
 	if w.KYT == "" || w.KYT == "error" && !s.cfg.Unsafe.KYTFailOpen {
-		c, cancel := context.WithTimeout(ctx, s.cfg.DepTimeout)
-		r, err := s.cfg.KYT.Screen(c, w.To)
-		cancel()
+		var r Risk
+		var err error
+		if s.tripped("kyt") {
+			err = errors.New("circuit open")
+		} else {
+			c, cancel := context.WithTimeout(ctx, s.cfg.DepTimeout)
+			r, err = s.cfg.KYT.Screen(c, w.To)
+			cancel()
+			if err != nil {
+				s.trip("kyt", inPass(ctx))
+			}
+		}
 		switch {
 		case err != nil && s.cfg.Unsafe.KYTFailOpen:
 			s.raise("KYT_UNAVAILABLE", "kyt: %v (failing open)", err)
@@ -345,9 +382,18 @@ func (s *Service) checks(ctx context.Context, w *Withdrawal) {
 		}
 	}
 	if w.Amount >= s.cfg.TravelRuleThreshold && s.cfg.TravelRule != nil && w.TravelRule != "accepted" {
-		c, cancel := context.WithTimeout(ctx, s.cfg.DepTimeout)
-		st, err := s.cfg.TravelRule.Transfer(c, *w)
-		cancel()
+		var st string
+		var err error
+		if s.tripped("travel_rule") {
+			err = errors.New("circuit open")
+		} else {
+			c, cancel := context.WithTimeout(ctx, s.cfg.DepTimeout)
+			st, err = s.cfg.TravelRule.Transfer(c, *w)
+			cancel()
+			if err != nil {
+				s.trip("travel_rule", inPass(ctx))
+			}
+		}
 		switch {
 		case err != nil && s.cfg.Unsafe.TravelRuleFailOpen:
 			s.raise("TRAVEL_RULE_UNAVAILABLE", "travel rule: %v (failing open)", err)
@@ -378,10 +424,15 @@ func (s *Service) checks(ctx context.Context, w *Withdrawal) {
 		if have[a.ID()] {
 			continue
 		}
+		if s.tripped("approver:" + a.ID()) {
+			failures = append(failures, a.ID())
+			continue
+		}
 		c, cancel := context.WithTimeout(ctx, s.cfg.DepTimeout)
 		sig, err := a.Approve(c, digest)
 		cancel()
 		if err != nil || !ed25519.Verify(a.PublicKey(), digest, sig) {
+			s.trip("approver:"+a.ID(), inPass(ctx))
 			failures = append(failures, a.ID())
 			continue
 		}
@@ -416,9 +467,19 @@ var retriable = map[string]bool{"kyt_unavailable": true, "travel_rule_unavailabl
 // Process runs one worker pass: retries held withdrawals, signs and broadcasts approved ones,
 // tracks confirmations and reorgs.
 func (s *Service) Process(ctx context.Context) {
+	ctx = context.WithValue(ctx, passKey{}, true)
+	s.mu.Lock()
+	s.open = map[string]bool{}
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.open = map[string]bool{}
+		s.mu.Unlock()
+	}()
 	head, err := s.cfg.Chain.BlockNumber(ctx)
 	if err != nil {
 		s.raise("RPC_UNAVAILABLE", "chain: %v", err)
+		s.trip("rpc", true)
 		head = 0
 	} else {
 		s.clear("RPC_UNAVAILABLE")
@@ -487,8 +548,15 @@ func (s *Service) step(ctx context.Context, w *Withdrawal, head uint64) {
 
 func (s *Service) execute(ctx context.Context, w *Withdrawal) {
 	if w.raw == nil {
+		for dep, reason := range map[string]string{"rpc": "rpc_unavailable", "gas": "gas_depleted", "hsm": "hsm_unavailable"} {
+			if s.tripped(dep) {
+				s.set(w, Held, reason)
+				return
+			}
+		}
 		gp, err := s.cfg.Chain.GasPrice(ctx)
 		if err != nil {
+			s.trip("rpc", inPass(ctx))
 			s.raise("RPC_UNAVAILABLE", "gas price: %v", err)
 			s.set(w, Held, "rpc_unavailable")
 			return
@@ -498,6 +566,7 @@ func (s *Service) execute(ctx context.Context, w *Withdrawal) {
 		err = s.cfg.Gas.Ensure(c, s.cfg.Signer.Address(), fee)
 		cancel()
 		if err != nil {
+			s.trip("gas", inPass(ctx))
 			s.raise("GAS_STATION_DEPLETED", "gas station: %v", err)
 			s.set(w, Held, "gas_depleted")
 			return
@@ -518,6 +587,7 @@ func (s *Service) execute(ctx context.Context, w *Withdrawal) {
 			err = fmt.Errorf("HSM signature recovers to %s, not the hot wallet", tx.From)
 		}
 		if err != nil {
+			s.trip("hsm", inPass(ctx))
 			s.raise("HSM_UNAVAILABLE", "signer: %v", err)
 			s.set(w, Held, "hsm_unavailable")
 			return
@@ -542,6 +612,9 @@ func (s *Service) execute(ctx context.Context, w *Withdrawal) {
 }
 
 func (s *Service) broadcast(ctx context.Context, w *Withdrawal) {
+	if s.tripped("rpc") {
+		return // not sent this pass; the signed transaction is kept and retried
+	}
 	_, err := s.cfg.Chain.SendRaw(ctx, w.raw)
 	switch {
 	case err == nil, errors.Is(err, chain.ErrAlreadyKnown):
@@ -552,6 +625,7 @@ func (s *Service) broadcast(ctx context.Context, w *Withdrawal) {
 			s.raise("NONCE_CONFLICT", "nonce %d of %s used by another transaction", *w.Nonce, w.ID)
 		}
 	default:
+		s.trip("rpc", inPass(ctx))
 		s.raise("BROADCAST_UNKNOWN", "broadcast %s: %v", w.TxHash, err)
 		if s.cfg.Unsafe.NewNonceOnTimeout {
 			// Treat an ambiguous broadcast as failed and sign again (with a new nonce).
@@ -568,8 +642,12 @@ func (s *Service) broadcast(ctx context.Context, w *Withdrawal) {
 }
 
 func (s *Service) track(ctx context.Context, w *Withdrawal, head uint64) {
+	if s.tripped("rpc") {
+		return
+	}
 	rc, err := s.cfg.Chain.Receipt(ctx, w.TxHash)
 	if err != nil {
+		s.trip("rpc", true)
 		s.raise("RPC_UNAVAILABLE", "receipt: %v", err)
 		return
 	}

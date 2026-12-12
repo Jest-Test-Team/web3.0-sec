@@ -49,6 +49,19 @@ type CustodySpec struct {
 	Accounts            map[string]uint64 `yaml:"accounts"`
 	GasReserve          uint64            `yaml:"gas_reserve"`
 	Unsafe              custody.Unsafe    `yaml:"unsafe"`
+	// HSM signs with a PKCS#11 key (SoftHSM2 in the lab) instead of a derived local key.
+	// Needs a binary built with -tags pkcs11 (the benchmark's Docker image).
+	HSM *HSMSpec `yaml:"hsm"`
+}
+
+// HSMSpec locates the hot wallet key in a PKCS#11 token.
+type HSMSpec struct {
+	Module     string `yaml:"module"`
+	TokenLabel string `yaml:"token_label"`
+	PINEnv     string `yaml:"pin_env"`
+	KeyLabel   string `yaml:"key_label"`
+	// Generate creates the key pair in the token if it does not exist yet.
+	Generate bool `yaml:"generate"`
 }
 
 // GatewaySpec configures the payment-gateway (H1) target.
@@ -94,7 +107,7 @@ type Fault struct {
 	Mode        faults.Mode   `yaml:"mode"`
 	Latency     time.Duration `yaml:"latency"`
 	Probability float64       `yaml:"probability"`
-	Endpoints   string        `yaml:"endpoints"` // rpc: primary (default) | all
+	Endpoints   string        `yaml:"endpoints"` // rpc: primary (default) | backup | all
 	Count       int           `yaml:"count"`     // quorum: approvers down
 	Depth       int           `yaml:"depth"`     // reorg
 	Burst       int           `yaml:"burst"`     // concurrent_requests
@@ -177,7 +190,10 @@ func Parse(b []byte) (*Scenario, error) {
 		s.RecoverySteps = 60
 	}
 	if s.DepTimeout == 0 {
-		s.DepTimeout = 100 * time.Millisecond
+		s.DepTimeout = 25 * time.Millisecond
+		if s.Chain == "anvil" {
+			s.DepTimeout = 2 * time.Second
+		}
 	}
 	if s.Workload.Rate == 0 {
 		s.Workload.Rate = 2

@@ -1,0 +1,11 @@
+name: anvil-rpc-toxiproxy
+description: The primary RPC (through Toxiproxy) is disabled at the network level; the service must fail over to the direct node.
+chain: anvil
+seed: 41
+steps: 10
+recovery_steps: 40
+custody: {confirmations: 2, reorg_watch: 4}
+faults:
+  - {type: rpc_unavailable, from: 2, to: 7, mode: down, endpoints: primary}
+expect:
+  min_completion: 1.0

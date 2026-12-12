@@ -1,0 +1,9 @@
+name: anvil-baseline
+description: The reference custody service against a real EVM node (anvil, 1 s blocks).
+chain: anvil
+seed: 40
+steps: 8
+recovery_steps: 40
+custody: {confirmations: 2, reorg_watch: 4}
+expect:
+  min_completion: 1.0

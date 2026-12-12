@@ -1,0 +1,11 @@
+name: h1-hsm-down
+description: The payment signer fails or returns signatures from the wrong key. No payment may leave, and reserved budget must be released.
+seed: 32
+target: payment-gateway
+steps: 20
+workload: {rate: 3}
+faults:
+  - {type: hsm_unavailable, from: 3, to: 8, mode: down}
+  - {type: hsm_unavailable, from: 10, to: 15, mode: corrupt}
+expect:
+  alerts: [SIGNER_ERROR]

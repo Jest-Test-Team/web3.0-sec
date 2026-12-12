@@ -1,0 +1,82 @@
+# Custody resilience lab on Kubernetes: anvil + Toxiproxy + a one-shot chaos Job.
+#   docker build -f benchmark/custody-resilience/Dockerfile -t custody-chaos:0.1.0 .   # then push / kind load
+#   kubectl apply -k benchmark/custody-resilience/k8s && kubectl -n custody-chaos logs -f job/custody-chaos
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: anvil, labels: {app: anvil}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: anvil}}
+  template:
+    metadata: {labels: {app: anvil}}
+    spec:
+      containers:
+        - name: anvil
+          image: ghcr.io/foundry-rs/foundry:latest
+          command: ["anvil", "--host", "0.0.0.0", "--chain-id", "31337", "--block-time", "1"]
+          ports: [{containerPort: 8545}]
+          readinessProbe:
+            exec: {command: ["cast", "block-number", "--rpc-url", "http://127.0.0.1:8545"]}
+            periodSeconds: 2
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {memory: 512Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: anvil}
+spec:
+  selector: {app: anvil}
+  ports: [{port: 8545, targetPort: 8545}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: toxiproxy, labels: {app: toxiproxy}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: toxiproxy}}
+  template:
+    metadata: {labels: {app: toxiproxy}}
+    spec:
+      containers:
+        - name: toxiproxy
+          image: ghcr.io/shopify/toxiproxy:2.12.0
+          ports: [{containerPort: 8474}, {containerPort: 18545}]
+          resources: {requests: {cpu: 50m, memory: 32Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: toxiproxy}
+spec:
+  selector: {app: toxiproxy}
+  ports: [{name: api, port: 8474}, {name: rpc, port: 18545}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: custody-chaos}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, seccompProfile: {type: RuntimeDefault}}
+      initContainers:
+        - name: wait-for-anvil
+          image: curlimages/curl:8.11.1
+          command: ["sh", "-c", "until curl -sf -X POST -H 'content-type: application/json' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_chainId\",\"params\":[]}' http://anvil:8545; do sleep 2; done"]
+      containers:
+        - name: custody-chaos
+          image: custody-chaos:0.1.0
+          args: ["run", "-out", "/report", "/scenarios", "/lab", "/custom"]
+          env:
+            - {name: CEG_CHAOS_ANVIL_RPC, value: "http://anvil:8545"}
+            - {name: CEG_CHAOS_TOXIPROXY, value: "http://toxiproxy:8474"}
+            - {name: CEG_CHAOS_PROXY_UPSTREAM, value: "anvil:8545"}
+            - {name: CEG_CHAOS_PROXY_URL, value: "http://toxiproxy:18545"}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: ["ALL"]}}
+          volumeMounts:
+            - {name: report, mountPath: /report}
+            - {name: custom, mountPath: /custom}
+          resources: {requests: {cpu: 250m, memory: 128Mi}, limits: {memory: 1Gi}}
+      volumes:
+        - {name: report, emptyDir: {}}
+        - {name: custom, configMap: {name: custody-chaos-scenarios}}

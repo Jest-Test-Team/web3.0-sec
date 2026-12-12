@@ -169,8 +169,11 @@ func (t *Tank) Ensure(ctx context.Context, addr string, fee *big.Int) error {
 	if t.TopUps == nil {
 		t.TopUps = new(big.Int)
 	}
-	if t.Reserve.Cmp(fee) < 0 {
+	if t.Reserve == nil || t.Reserve.Cmp(fee) < 0 {
 		return ErrGasDepleted
+	}
+	if t.Fund == nil {
+		return errors.New("gas station: no funding method configured")
 	}
 	if err := t.Fund(ctx, addr, fee); err != nil {
 		return err

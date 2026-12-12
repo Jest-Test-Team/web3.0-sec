@@ -1,0 +1,9 @@
+name: unsafe-confirm-on-first-receipt
+description: "Negative control: withdrawals are final at the first receipt and never re-checked, so a reorg leaves the ledger debited for transfers that no longer exist. INV-05 must catch it."
+seed: 24
+steps: 25
+custody: {unsafe: {confirm_on_first_receipt: true}}
+faults:
+  - {type: chain_reorg, at: 14, depth: 5}
+expect:
+  violations: [INV-05]

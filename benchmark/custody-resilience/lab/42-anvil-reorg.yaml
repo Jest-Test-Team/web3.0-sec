@@ -1,0 +1,12 @@
+name: anvil-reorg
+description: A 4-block reorg on anvil (evm_revert to a snapshot). Confirmed withdrawals that vanish must be reopened, rebroadcast and re-confirmed.
+chain: anvil
+seed: 42
+steps: 12
+recovery_steps: 60
+custody: {confirmations: 1, reorg_watch: 8}
+faults:
+  - {type: chain_reorg, at: 9, depth: 4}
+expect:
+  alerts: [REORG_DETECTED]
+  min_completion: 1.0

@@ -13,6 +13,8 @@ import (
 
 // Target is a system under test.
 type Target interface {
+	// Begin marks the start of a step.
+	Begin(step int)
 	Apply(ctx context.Context, f Fault, step int) error
 	Clear(ctx context.Context, f Fault, step int) error
 	// Submit sends one request; it returns whether the system accepted it.
@@ -109,6 +111,7 @@ func Run(ctx context.Context, s *Scenario) *Result {
 	}
 	requests, refused := 0, 0
 	for step := range s.Steps {
+		t.Begin(step)
 		for _, f := range s.Faults {
 			if f.Type == "concurrent_requests" {
 				continue
@@ -187,6 +190,7 @@ func Run(ctx context.Context, s *Scenario) *Result {
 	recovered := false
 	drainStep := -1
 	for i := range s.RecoverySteps {
+		t.Begin(s.Steps + i)
 		if err := t.Tick(ctx, s.Steps+i); err != nil {
 			return fail(err)
 		}

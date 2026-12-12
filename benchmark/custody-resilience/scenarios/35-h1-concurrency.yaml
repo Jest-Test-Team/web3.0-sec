@@ -1,0 +1,9 @@
+name: h1-concurrency
+description: 400 parallel payments plus 30 concurrent copies of one idempotency key against a 50 USDC window. The window must hold exactly and the duplicate must pay once.
+seed: 35
+target: payment-gateway
+steps: 10
+gateway: {agents: [agent-1]}
+workload: {rate: 1}
+faults:
+  - {type: concurrent_requests, at: 2, burst: 400, same_id: 30}

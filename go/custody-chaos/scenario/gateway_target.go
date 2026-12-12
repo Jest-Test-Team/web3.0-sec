@@ -11,8 +11,10 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/Jest-Test-Team/web3.0-sec/go/custody-chaos/faults"
 	"github.com/Jest-Test-Team/web3.0-sec/go/custody-chaos/invariants"
@@ -49,7 +51,10 @@ type gatewayTarget struct {
 	reqs     map[string]Req
 	order    []string
 	retry    map[string]Req
+	refused  map[string]bool // refused because the decision could not be recorded
 }
+
+const agentTimeout = 2 * time.Second
 
 // faultLog is the decision log behind an audit switch; it keeps every record it durably wrote.
 type faultLog struct {
@@ -66,7 +71,12 @@ func (l *faultLog) Append(ctx context.Context, e any) (*declog.Record, error) {
 	r, err := l.Log.Append(ctx, e)
 	if err == nil {
 		l.mu.Lock()
-		l.recs = append(l.recs, *r)
+		// Concurrent appends can finish out of order; keep the copy in log order.
+		i := len(l.recs)
+		for i > 0 && l.recs[i-1].Seq > r.Seq {
+			i--
+		}
+		l.recs = slices.Insert(l.recs, i, *r)
 		l.mu.Unlock()
 	}
 	return r, err
@@ -107,7 +117,7 @@ func (h *hsm) SignDigest(ctx context.Context, d []byte) ([]byte, error) {
 }
 
 func newGatewayTarget(ctx context.Context, s *Scenario) (*gatewayTarget, error) {
-	t := &gatewayTarget{s: s, sw: map[string]*faults.Switch{}, raised: map[string]bool{}, reqs: map[string]Req{}, retry: map[string]Req{}}
+	t := &gatewayTarget{s: s, sw: map[string]*faults.Switch{}, raised: map[string]bool{}, reqs: map[string]Req{}, retry: map[string]Req{}, refused: map[string]bool{}}
 	for i, n := range []string{"hsm", "kyt", "audit", "broadcast"} {
 		t.sw[n] = faults.NewSwitch(n, s.Seed+uint64(i))
 	}
@@ -118,7 +128,8 @@ func newGatewayTarget(ctx context.Context, s *Scenario) (*gatewayTarget, error) 
 	}
 	wrong, _ := signer.NewLocal("0000000000000000000000000000000000000000000000000000000000000bad")
 	t.payer = local.Address()
-	cfg := &firewall.Config{KYT: firewall.KYTConfig{Chain: "ethereum"}, AllowPrivateNetworks: true}
+	cfg := &firewall.Config{KYT: firewall.KYTConfig{Chain: "ethereum", TimeoutMS: int(max(s.DepTimeout, 10*time.Millisecond) / time.Millisecond)}, AllowPrivateNetworks: true,
+		Signers: map[string]signer.Config{"hot": {Kind: "local", KeyEnv: "CEG_CHAOS_UNUSED"}}} // the signer itself is injected below
 	for _, a := range s.Gateway.Agents {
 		cfg.Agents = append(cfg.Agents, firewall.AgentPolicy{ID: a, Signer: "hot", Assets: []firewall.AssetPolicy{{Network: "eip155:84532",
 			Asset: "0x036CbD53842c5426634e7929541eC2318f3dCF7e", Symbol: "USDC", Decimals: 6, PerPaymentMax: s.Gateway.PerPaymentMax, WindowMax: s.Gateway.WindowMax}}})
@@ -259,6 +270,8 @@ func (t *gatewayTarget) Submit(ctx context.Context, r Req) (bool, error) {
 		t.order = append(t.order, r.ID)
 	}
 	t.mu.Unlock()
+	ctx, cancel := context.WithTimeout(ctx, agentTimeout) // the agent gives up on a hung request
+	defer cancel()
 	res, err := t.fw.Fetch(ctx, firewall.FetchRequest{Agent: r.Account, URL: t.front.URL + "/r/" + r.ID, Purpose: "chaos workload", IdempotencyKey: r.ID})
 	if err != nil {
 		// The agent will retry the same request (same idempotency key) later.
@@ -271,15 +284,28 @@ func (t *gatewayTarget) Submit(ctx context.Context, r Req) (bool, error) {
 	t.mu.Lock()
 	delete(t.retry, r.ID)
 	t.mu.Unlock()
-	if res.Decision != nil {
-		for _, rs := range res.Decision.Reasons {
+	accepted := true
+	if d := res.Decision; d != nil {
+		unrecorded := false
+		for _, rs := range d.Reasons {
 			switch rs.Code {
-			case "KYT_UNAVAILABLE", "SIGNER_ERROR", "LOG_FAILED", "AUDIT_UNAVAILABLE":
+			case "KYT_UNAVAILABLE", "SIGNER_ERROR", "LOG_FAILED", "AUDIT_UNAVAILABLE", "SETTLEMENT_UNKNOWN", "SETTLEMENT_UNRECORDED":
 				t.alert(rs.Code, rs.Message)
 			}
+			unrecorded = unrecorded || rs.Code == "LOG_FAILED" || rs.Code == "AUDIT_UNAVAILABLE"
 		}
+		// Refused with nothing signed or committed while the log was down: the agent was told no,
+		// so this is a refusal during degradation, not an intent that lost its evidence.
+		accepted = !(unrecorded && d.Outcome != firewall.Approved && d.LogSeq == nil)
+		t.mu.Lock()
+		if accepted {
+			delete(t.refused, r.ID)
+		} else {
+			t.refused[r.ID] = true
+		}
+		t.mu.Unlock()
 	}
-	return true, nil
+	return accepted, nil
 }
 
 func (t *gatewayTarget) Tick(ctx context.Context, step int) error {
@@ -297,13 +323,29 @@ func (t *gatewayTarget) Tick(ctx context.Context, step int) error {
 			return err
 		}
 	}
+	if step >= t.s.Steps {
+		// The operator's reconciliation job resolves payments left pending (outcome unknown)
+		// against the token contract's authorizationState.
+		rep, err := t.fw.Reconcile(ctx, t.fac, 0)
+		if err != nil {
+			return err
+		}
+		if len(rep.Settled)+len(rep.Released) > 0 {
+			t.alert("RECONCILED", fmt.Sprintf("%d settled, %d released", len(rep.Settled), len(rep.Released)))
+		}
+	}
 	return nil
 }
 
 func (t *gatewayTarget) Drained(ctx context.Context) (bool, error) {
 	t.mu.Lock()
-	defer t.mu.Unlock()
-	return len(t.retry) == 0, nil
+	n := len(t.retry)
+	t.mu.Unlock()
+	if n > 0 {
+		return false, nil
+	}
+	p, err := t.fw.Store().Pending(ctx, time.Now().Add(time.Hour), 1)
+	return len(p) == 0, err
 }
 
 type logEntry struct {
@@ -377,7 +419,13 @@ func (t *gatewayTarget) Observe(ctx context.Context) (*invariants.Observation, *
 	st := map[string]*state{}
 	debited := map[string]*big.Int{}
 	var inflight []string
+	var order []string
 	for _, id := range t.order {
+		if !t.refused[id] {
+			order = append(order, id)
+		}
+	}
+	for _, id := range order {
 		r := t.reqs[id]
 		rec, err := t.fw.Store().Get(ctx, r.Account, id, "")
 		if err != nil || rec == nil {
@@ -412,7 +460,7 @@ func (t *gatewayTarget) Observe(ctx context.Context) (*invariants.Observation, *
 		}
 		st[id] = s
 	}
-	for _, id := range t.order {
+	for _, id := range order {
 		r, s := t.reqs[id], st[id]
 		o.Intents = append(o.Intents, invariants.Intent{ID: id, Account: r.Account, To: r.To, Amount: fmt.Sprint(r.Amount), Status: s.status,
 			Authorized: s.auth, AuthDetail: map[bool]string{true: "approved decision signed by the gateway key", false: "no approved decision"}[s.auth],
@@ -461,4 +509,10 @@ func (t *gatewayTarget) Close() {
 	t.merchant.Close()
 	t.iv.Close(context.Background())
 	t.sg.Close(context.Background())
+}
+
+func (t *gatewayTarget) Begin(step int) {
+	t.mu.Lock()
+	t.step = step
+	t.mu.Unlock()
 }

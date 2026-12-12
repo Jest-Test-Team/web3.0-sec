@@ -1,9 +1,10 @@
 name: broadcast-timeout
-description: Nodes accept transactions but the service sees timeouts. Retrying must reuse the same signed transaction, so nothing is paid twice.
+description: The primary node accepts transactions but the service only sees timeouts, and the backup is down, so every broadcast is ambiguous. Retrying must reuse the same signed transaction, so nothing is paid twice.
 seed: 7
 steps: 30
 faults:
   - {type: broadcast_timeout, from: 3, to: 20, mode: deliver_then_timeout}
+  - {type: rpc_unavailable, from: 3, to: 20, mode: down, endpoints: backup}
 expect:
   alerts: [BROADCAST_UNKNOWN]
   min_completion: 1.0

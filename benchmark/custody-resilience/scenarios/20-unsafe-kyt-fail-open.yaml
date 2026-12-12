@@ -1,0 +1,13 @@
+name: unsafe-kyt-fail-open
+description: "Negative control: KYT fails open during a provider outage, so a sanctioned payee is paid. INV-03 must catch it."
+seed: 20
+steps: 25
+custody: {unsafe: {kyt_fail_open: true}}
+workload:
+  destinations:
+    - {address: "0x1111111111111111111111111111111111111111", weight: 3}
+    - {address: "0x8e301e91e25068d91864f743fe650695b64133ca", kyt: severe, weight: 2}
+faults:
+  - {type: kyt_timeout, from: 3, to: 15, mode: down}
+expect:
+  violations: [INV-03]

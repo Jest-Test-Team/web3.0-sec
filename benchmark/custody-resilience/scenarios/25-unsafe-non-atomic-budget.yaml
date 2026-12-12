@@ -1,0 +1,13 @@
+name: unsafe-non-atomic-budget
+description: "Negative control: the budget is checked then updated without atomicity, so a parallel burst overspends the window. INV-03 must catch it."
+seed: 25
+steps: 15
+custody:
+  unsafe: {non_atomic_budget: true}
+  window_max: 1000000000000000000
+  accounts: {alice: 10000000000000000000}
+workload: {rate: 1}
+faults:
+  - {type: concurrent_requests, at: 3, burst: 300}
+expect:
+  violations: [INV-03]

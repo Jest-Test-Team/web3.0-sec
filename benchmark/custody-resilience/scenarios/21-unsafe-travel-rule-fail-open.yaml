@@ -1,0 +1,9 @@
+name: unsafe-travel-rule-fail-open
+description: "Negative control: transfers above the Travel Rule threshold are sent while the network is down. INV-03 must catch it."
+seed: 21
+steps: 25
+custody: {unsafe: {travel_rule_fail_open: true}}
+faults:
+  - {type: travel_rule_unavailable, from: 3, to: 15, mode: down}
+expect:
+  violations: [INV-03]

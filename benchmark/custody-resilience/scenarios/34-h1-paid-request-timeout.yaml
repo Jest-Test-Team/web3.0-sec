@@ -1,0 +1,10 @@
+name: h1-paid-request-timeout
+description: The merchant settles the payment but the connection drops before the gateway sees the response; the agent retries the same request later. The payment must count exactly once, and the budget must not be refunded for money that left.
+seed: 34
+target: payment-gateway
+steps: 20
+workload: {rate: 3}
+faults:
+  - {type: broadcast_timeout, from: 3, to: 10, mode: deliver_then_timeout}
+expect:
+  alerts: [PAID_REQUEST_FAILED]

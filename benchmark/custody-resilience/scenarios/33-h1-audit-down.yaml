@@ -1,0 +1,8 @@
+name: h1-audit-down
+description: The signed decision log cannot be written. A payment must not be signed and released to the agent without an audit record.
+seed: 33
+target: payment-gateway
+steps: 20
+workload: {rate: 3}
+faults:
+  - {type: audit_unavailable, from: 3, to: 12, mode: down}

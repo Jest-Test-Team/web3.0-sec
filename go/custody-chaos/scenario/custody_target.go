@@ -55,8 +55,7 @@ func env(v, name string) string {
 
 func newCustodyTarget(ctx context.Context, s *Scenario) (*custodyTarget, error) {
 	c := s.Custody
-	seed := sha256.Sum256([]byte(fmt.Sprintf("custody-chaos hot wallet %s %d", s.Name, s.Seed)))
-	hot, err := signer.NewLocal(hex.EncodeToString(seed[:]))
+	hot, err := hotWallet(s)
 	if err != nil {
 		return nil, err
 	}
@@ -158,8 +157,11 @@ func newCustodyTarget(ctx context.Context, s *Scenario) (*custodyTarget, error) 
 }
 
 func (t *custodyTarget) rpcSwitches(f Fault) []string {
-	if f.Endpoints == "all" {
+	switch f.Endpoints {
+	case "all":
 		return []string{"rpc_primary", "rpc_backup"}
+	case "backup":
+		return []string{"rpc_backup"}
 	}
 	return []string{"rpc_primary"}
 }
@@ -401,4 +403,28 @@ func (t *custodyTarget) Close() {
 	if t.tox != nil {
 		_ = t.tox.Delete(context.Background(), t.toxName)
 	}
+}
+
+func (t *custodyTarget) Begin(step int) {
+	t.mu.Lock()
+	t.step = step
+	t.mu.Unlock()
+}
+
+// hotWallet is a key derived from the scenario (reproducible) or, with custody.hsm, a PKCS#11 key.
+func hotWallet(s *Scenario) (signer.Signer, error) {
+	h := s.Custody.HSM
+	if h == nil {
+		seed := sha256.Sum256([]byte(fmt.Sprintf("custody-chaos hot wallet %s %d", s.Name, s.Seed)))
+		return signer.NewLocal(hex.EncodeToString(seed[:]))
+	}
+	cfg := signer.Config{Kind: "pkcs11", Module: h.Module, TokenLabel: h.TokenLabel, PINEnv: h.PINEnv, KeyLabel: h.KeyLabel}
+	sg, err := signer.Open(cfg)
+	if err != nil && h.Generate {
+		if gerr := signer.GenerateKeyPair(h.Module, h.TokenLabel, os.Getenv(h.PINEnv), h.KeyLabel); gerr != nil {
+			return nil, fmt.Errorf("hsm: %v; generate: %w", err, gerr)
+		}
+		sg, err = signer.Open(cfg)
+	}
+	return sg, err
 }
