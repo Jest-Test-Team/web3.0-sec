@@ -51,7 +51,8 @@ func post(t *testing.T, url, token string, body []byte) (int, map[string]any) {
 	return resp.StatusCode, out
 }
 
-func example(t *testing.T, name string) []byte {
+func example(t testing.TB, name string) []byte {
+	t.Helper()
 	b, err := os.ReadFile(filepath.Join("..", "examples", name))
 	if err != nil {
 		t.Fatal(err)

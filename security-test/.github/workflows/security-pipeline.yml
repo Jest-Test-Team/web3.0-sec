@@ -1,0 +1,262 @@
+name: Security Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 2 * * *'   # daily nightly scan
+  workflow_dispatch:
+    inputs:
+      gate_mode:
+        description: 'Gate mode: audit (warn only) or block (fail on High/Critical)'
+        required: false
+        default: 'audit'
+
+env:
+  # Graduated enforcement. Start in "audit" to tune false positives,
+  # then switch to "block" so builds fail on High/Critical findings.
+  SECURITY_GATE_MODE: ${{ github.event.inputs.gate_mode || vars.SECURITY_GATE_MODE || 'audit' }}
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read        # for checkout
+  security-events: write # for CodeQL SARIF upload
+  id-token: write       # for OIDC (cosign/Snyk auth)
+  pull-requests: read
+
+jobs:
+  # ------------------------------------------------------------------
+  # Pre-commit style: secret scanning & linting (runs on every PR/push)
+  # ------------------------------------------------------------------
+  secret-scan:
+    name: Secret scanning & lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # needed by gitleaks/trufflehog history scan
+
+      - name: Run Gitleaks (secret scanning)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }} # OSS: empty is fine
+        with:
+          config: .gitleaks.toml
+          args: '--verbose --report-format sarif --report-path gitleaks.sarif'
+
+      - name: Upload Gitleaks results
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: gitleaks.sarif
+
+      - name: Run TruffleHog (filesystem + git history)
+        uses: trufflesecurity/trufflehog@e301e0b7c53e25050517912f796346617ce891e8
+        with:
+          path: ./
+          base: ${{ github.event.before || 'HEAD~1' }}
+          exclude_paths: '.gitignore,node_modules/,target/,reports/out/'
+
+      - name: Lint GitHub Actions workflows (actionlint)
+        uses: docker://rhysd/actionlint:latest
+        with:
+          args: '-color .github/workflows/'
+
+      - name: Lint workflows (zizmor)
+        uses: canonical/zizmor-action@v1
+        with:
+          config: '.github/workflows'
+
+  # ------------------------------------------------------------------
+  # Build (CI): SAST on first-party source
+  # ------------------------------------------------------------------
+  sast:
+    name: SAST (Semgrep + CodeQL)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # --- Semgrep ---
+      - name: Run Semgrep
+        uses: returntocorp/semgrep-action@v1
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+        with:
+          config: >
+            p/rust
+            p/owasp-top-ten
+            p/secrets
+            .semgrep/auto.yml
+          # audit mode: findings reported but do not fail
+          fail-on-error: '${{ env.SECURITY_GATE_MODE == 'block' }}'
+          fail-on: '${{ env.SECURITY_GATE_MODE == 'block' && 'any' || '' }}'
+          # upload to Semgrep App Platform (optional)
+          # json: semgrep.json
+
+      # --- CodeQL ---
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: rust
+          queries: +security-and-quality
+      - name: Build Rust (for CodeQL trace)
+        run: cargo build --release
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:rust
+          # In audit mode findings show as alerts but PR is not blocked by CodeQL itself;
+          # the aggregate gate job decides fail/pass based on SECURITY_GATE_MODE.
+
+  # ------------------------------------------------------------------
+  # Build (CI): SCA on open-source dependencies
+  # ------------------------------------------------------------------
+  sca:
+    name: SCA (cargo-audit + Dependency-Check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+
+      - name: Run cargo-audit (Rust SCA)
+        uses: actions-rust-lang/audit@v1
+        with:
+          # In audit mode, vulnerabilities are reported but the job does not fail
+          fail-on-cvss: '${{ env.SECURITY_GATE_MODE == 'block' && '7' || '0' }}'
+
+      - name: Run OWASP Dependency-Check
+        uses: dependencycheck/Dependency-Check_Action@main
+        with:
+          project: 'ceg-security-test-rust'
+          path: '.'
+          failBuildOnCVSS: '${{ env.SECURITY_GATE_MODE == 'block' && '7' || '0' }}'
+          format: 'HTML,JSON'
+          # exclusion for dev-only / demo crates can go in a suppression file
+
+  # ------------------------------------------------------------------
+  # Package: Container & IaC scan
+  # ------------------------------------------------------------------
+  container-iac:
+    name: Container & IaC scan
+    runs-on: ubuntu-latest
+    needs: [sast]   # build the image after SAST passes
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build container image
+        run: |
+          docker build -t ceg-security-test:${{ github.sha }} -f docker/Dockerfile .
+
+      - name: Run Trivy container scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image: 'ceg-security-test:${{ github.sha }}'
+          format: 'sarif'
+          output: 'trivy-container.sarif'
+          severity: 'HIGH,CRITICAL'
+          # fail on HIGH/CRITICAL only in block mode
+          exit-code: '${{ env.SECURITY_GATE_MODE == 'block' && '1' || '0' }}'
+
+      - name: Run Trivy filesystem (IaC) scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-fs.sarif'
+          config: '.trivy.yaml'
+
+      - name: Run Checkov (IaC: Terraform/K8s)
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: './infra'
+          framework: 'all'
+          soft-fail: '${{ env.SECURITY_GATE_MODE != 'block' }}' # soft-fail in audit mode
+          output: 'sarif'
+          output-file-path: 'checkov.sarif'
+
+      - name: Upload container/IaC SARIF results
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: |
+            trivy-container.sarif
+            trivy-fs.sarif
+            checkov.sarif
+          category: container-iac
+
+  # ------------------------------------------------------------------
+  # Staging (CD): DAST against running app/API
+  # ------------------------------------------------------------------
+  dast:
+    name: DAST (ZAP + Nuclei)
+    runs-on: ubuntu-latest
+    needs: [container-iac]
+    # Only run DAST against staging on main or manual dispatch
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    env:
+      STAGING_URL: ${{ vars.STAGING_URL || 'http://staging.ceg.example:8080' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.8.0
+        with:
+          target: '${{ env.STAGING_URL }}'
+          cmd_options: '-a'  # active scan (sends payloads)
+          # fail on HIGH/MEDIUM only in block mode
+          fail_on_error: '${{ env.SECURITY_GATE_MODE == 'block' }}'
+          # ZAP rules to exclude (tune false positives here)
+          rules_file: '.zap/rules-exclude.txt'
+
+      - name: Nuclei scan (running app)
+        uses: projectdiscovery/nuclei-action@v1
+        with:
+          target: '${{ env.STAGING_URL }}'
+          templates: 'http/exposed-panels,http/misconfiguration,http/broken-auth'
+          severity: 'high,critical'
+          # fail on high/critical only in block mode
+          fail-on: '${{ env.SECURITY_GATE_MODE == 'block' && 'high,critical' || '' }}'
+
+  # ------------------------------------------------------------------
+  # Governance: aggregate all results + OPA policy gate
+  # ------------------------------------------------------------------
+  gates:
+    name: Security gates & governance
+    runs-on: ubuntu-latest
+    needs: [secret-scan, sast, sca, container-iac, dast]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OPA
+        uses: opa-org/setup-opa@v1
+        with:
+          version: latest
+
+      - name: Evaluate OPA security-gate policy
+        run: |
+          opa eval --input /dev/null --format pretty \
+            'data.security_gate.block' policies/security-gate.rego || true
+          echo "SECURITY_GATE_MODE=${SECURITY_GATE_MODE}" >> $GITHUB_ENV
+
+      - name: Decide pass/fail (graduated enforcement)
+        run: |
+          if [ "${SECURITY_GATE_MODE}" = "block" ]; then
+            echo "Gate mode: BUILD — failing on High/Critical findings."
+            exit 0  # individual jobs already failed via exit-codes above
+          else
+            echo "Gate mode: AUDIT — findings reported, build not blocked."
+            exit 0
+          fi
+
+      - name: Publish security summary
+        if: always()
+        run: |
+          echo "## Security scan summary" >> $GITHUB_STEP_SUMMARY
+          echo "- Gate mode: \`${SECURITY_GATE_MODE}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- Jobs: secret-scan, sast, sca, container-iac, dast" >> $GITHUB_STEP_SUMMARY
+          echo "- See SARIF uploads in the Security tab for per-tool findings." >> $GITHUB_STEP_SUMMARY

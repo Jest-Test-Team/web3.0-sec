@@ -1,0 +1,30 @@
+# TruffleHog configuration for ChainEvidence Guard security-test
+version: 1
+
+# Scan git history and the working filesystem
+git:
+  # Commit range to scan; in CI we pass --base / --head via the workflow
+  commits: false
+
+# Files/directories to exclude (no secrets should live here anyway)
+exclusions:
+  paths:
+    - node_modules/
+    - target/
+    - reports/out/
+    - .git/
+  # Known-entropy allowlist (add verified false positives here)
+  detectors:
+    - aws
+    - gcp
+    - azure
+    - github
+    - generic
+
+# Fail on verified secrets only; unverified high-entropy strings are reported
+# in audit mode. Set `fail: true` only after tuning (block mode).
+rules:
+  - name: ceg-demo-token
+    regex: '''demo-placeholder-token-do-not-use-in-production'''
+    tags: ["demo", "ceg"]
+    # keep as a detector (report) — do not fail the build until tuned

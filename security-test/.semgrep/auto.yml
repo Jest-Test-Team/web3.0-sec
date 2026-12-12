@@ -1,0 +1,67 @@
+rulesets:
+  - p/rust
+  - p/owasp-top-ten
+  - p/secrets
+rules:
+  # --- Custom ChainEvidence Guard rules ---
+  - id: ceg.hardcoded-token
+    languages: [rust]
+    severity: ERROR
+    message: "Hardcoded demo token found. Load secrets from env/secret manager instead."
+    patterns:
+      - pattern: "pub const DEMO_HARDCODED_TOKEN: &str = $VAL"
+    metadata:
+      category: secret
+      technology: [rust]
+      demo: true
+
+  - id: ceg.non-constant-time-compare
+    languages: [rust]
+    severity: WARNING
+    message: "Non-constant-time string comparison (timing side-channel). Use constant-time compare."
+    patterns:
+      - pattern: |
+          $EXPECTED == $ACTUAL
+        where:
+          $EXPECTED: metavar
+          $ACTUAL: metavar
+    metadata:
+      category: cryptography
+      technology: [rust]
+      demo: true
+
+  - id: ceg.weak-md5-hash
+    languages: [rust]
+    severity: ERROR
+    message: "Weak hash (MD5) used. Use SHA-256 or stronger."
+    patterns:
+      - pattern: |
+          fn demo_md5_placeholder(...)
+    metadata:
+      category: cryptography
+      technology: [rust]
+      demo: true
+
+  - id: ceg.debug-enabled-default
+    languages: [rust]
+    severity: WARNING
+    message: "Debug mode enabled by default may leak information. Default to false."
+    patterns:
+      - pattern: |
+          pub const DEBUG_DEFAULT: bool = true
+    metadata:
+      category: configuration
+      technology: [rust]
+      demo: true
+
+  - id: ceg.cors-allow-all
+    languages: [rust]
+    severity: WARNING
+    message: "CORS allow-all origin (*) is overly permissive. Restrict to known origins."
+    patterns:
+      - pattern: |
+          pub const CORS_ALLOW_ALL: &str = "*"
+    metadata:
+      category: configuration
+      technology: [rust]
+      demo: true

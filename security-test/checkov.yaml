@@ -1,0 +1,35 @@
+# Checkov configuration (IaC scanning: Terraform, Kubernetes, Dockerfile, etc.)
+# https://www.checkov.io/1.Basics/Configuration.html
+
+frameworks:
+  - terraform
+  - kubernetes
+  - dockerfile
+  - cloudformation
+  - arm
+  - bicep
+  - serverless
+  - helm
+  - json
+  - yaml
+
+# Soft-fail in audit mode (findings reported, build not blocked).
+# Switch to hard-fail once false positives are tuned.
+soft-fail: true
+
+# Skip checks known to produce false positives in this demo scaffold.
+skip-check:
+  - CKV_AWS_0135   # example: ensure ECR ... (not applicable)
+  - CKV_K8S_001    # example: ensure ... (tune per environment)
+
+# Soft-fail on specific checks
+soft-fail-on:
+  - CKV_K8S_001
+
+# Output formats
+output:
+  - sarif
+  - cli
+
+# Include Dockerfile under docker/ and Terraform under infra/
+download-external-modules: true
