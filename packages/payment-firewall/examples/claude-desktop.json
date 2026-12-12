@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "payments": {
+      "command": "npx",
+      "args": ["-y", "ceg-payment-firewall-mcp"],
+      "env": {
+        "CEG_PAYMENT_GATEWAY_URL": "http://127.0.0.1:8402",
+        "CEG_PAYMENT_GATEWAY_TOKEN": "<token from: payment-gateway token>"
+      }
+    }
+  }
+}

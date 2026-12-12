@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "io.github.jest-test-team/ceg-payment-firewall",
+  "description": "x402 / AP2 payments for agents through a firewall: budgets, allowlists, KYT, intent checks, passkey step-up.",
+  "repository": { "url": "https://github.com/Jest-Test-Team/web3.0-sec", "source": "github", "subfolder": "packages/payment-firewall" },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "ceg-payment-firewall",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "CEG_PAYMENT_GATEWAY_URL", "description": "Payment gateway base URL", "default": "http://127.0.0.1:8402" },
+        { "name": "CEG_PAYMENT_GATEWAY_TOKEN", "description": "This agent's bearer token for the gateway", "isSecret": true }
+      ]
+    }
+  ]
+}

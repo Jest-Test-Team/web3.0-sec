@@ -1,0 +1,28 @@
+{
+  "name": "ceg-payment-firewall",
+  "version": "0.1.0",
+  "description": "Client and MCP payment proxy for the Agent Payment Firewall: AI agents pay x402 resources through a gateway that enforces budgets, allowlists, KYT, intent checks, AP2 mandates and passkey step-up, so the agent never holds a wallet key. Zero dependencies.",
+  "keywords": ["x402", "ap2", "agent-payments", "mcp", "mcp-server", "model-context-protocol", "ai-agent", "payments", "eip-3009", "usdc", "chain-evidence-guard"],
+  "license": "Apache-2.0",
+  "author": "ChainEvidence Guard contributors",
+  "homepage": "https://github.com/Jest-Test-Team/web3.0-sec/tree/main/packages/payment-firewall#readme",
+  "bugs": "https://github.com/Jest-Test-Team/web3.0-sec/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/Jest-Test-Team/web3.0-sec.git", "directory": "packages/payment-firewall" },
+  "mcpName": "io.github.jest-test-team/ceg-payment-firewall",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "exports": {
+    ".": { "ceg-source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "bin": { "ceg-payment-firewall-mcp": "./dist/bin/cli.js" },
+  "files": ["dist", "README.md", "LICENSE", "examples"],
+  "sideEffects": false,
+  "publishConfig": { "access": "public", "provenance": true },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "node --conditions=ceg-source --test \"test/**/*.test.ts\"",
+    "prepack": "pnpm run build"
+  }
+}

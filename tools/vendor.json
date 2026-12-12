@@ -42,5 +42,9 @@
     "package": "packages/n8n-nodes-crypto-intel",
     "dir": "nodes/CryptoIntel/_generated",
     "sdk": true
+  },
+  {
+    "package": "packages/payment-firewall",
+    "mcp": true
   }
 ]
