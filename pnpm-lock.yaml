@@ -20,6 +20,8 @@ importers:
 
   packages/evidence: {}
 
+  packages/intent: {}
+
   packages/invest-eval:
     devDependencies:
       '@anthropic-ai/sdk':

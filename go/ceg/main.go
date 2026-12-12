@@ -93,4 +93,5 @@ var modules = []module{
 	{"E3", "n8n-nodes-crypto-intel", "available", "n8n community node"},
 	{"E4", "crypto-intel-collector", "available", "ceg collect / intel-collector"},
 	{"H3", "On-chain SIEM Connector", "available", "ceg siem / siem-connector"},
+	{"H2", "Transaction Intent Verifier", "available", "ceg intent / ceg-intent / intent-verifier"},
 }

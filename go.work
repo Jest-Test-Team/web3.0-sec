@@ -6,6 +6,7 @@ use (
 	./go/cegtypes
 	./go/evidence
 	./go/intel-collector
+	./go/intent
 	./go/intel-sdk
 	./go/invest-eval
 	./go/invest-eval/anthropic
@@ -18,6 +19,7 @@ replace (
 	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.0 => ./go/cegtypes
 	github.com/Jest-Test-Team/web3.0-sec/go/evidence v0.1.0 => ./go/evidence
 	github.com/Jest-Test-Team/web3.0-sec/go/intel-collector v0.1.0 => ./go/intel-collector
+	github.com/Jest-Test-Team/web3.0-sec/go/intent v0.1.0 => ./go/intent
 	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.0 => ./go/intel-sdk
 	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval v0.1.0 => ./go/invest-eval
 	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval/anthropic v0.1.0 => ./go/invest-eval/anthropic

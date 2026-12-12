@@ -1,0 +1,33 @@
+{
+  "$schema": "https://eips.ethereum.org/assets/eip-7730/erc7730-v1.schema.json",
+  "context": {
+    "contract": {
+      "deployments": [{ "chainId": 1, "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" }],
+      "abi": [
+        "function transfer(address to, uint256 amount) returns (bool)",
+        "function approve(address spender, uint256 amount) returns (bool)"
+      ]
+    }
+  },
+  "metadata": { "owner": "Example token", "token": { "name": "USD Coin", "ticker": "USDC", "decimals": 6 } },
+  "display": {
+    "formats": {
+      "transfer(address to,uint256 amount)": {
+        "intent": "Send",
+        "fields": [
+          { "path": "to", "label": "To", "format": "addressName" },
+          { "path": "amount", "label": "Amount", "format": "tokenAmount", "params": { "tokenPath": "@.to" } }
+        ],
+        "required": ["to", "amount"]
+      },
+      "approve(address spender,uint256 amount)": {
+        "intent": "Approve",
+        "fields": [
+          { "path": "spender", "label": "Spender", "format": "addressName" },
+          { "path": "amount", "label": "Allowance", "format": "tokenAmount", "params": { "tokenPath": "@.to", "threshold": "0x8000000000000000000000000000000000000000000000000000000000000000", "message": "Unlimited" } }
+        ],
+        "required": ["spender", "amount"]
+      }
+    }
+  }
+}

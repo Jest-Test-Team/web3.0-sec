@@ -1,0 +1,35 @@
+[package]
+name = "ceg-intent"
+description = "Transaction intent verification: EIP-712 hashing and validation, ERC-7730 clear-signing rendering and lint, ABI calldata decoding, proxy resolution, simulation asset diffs, intent comparison and signed approval binding"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["ethereum", "eip712", "erc7730", "clear-signing", "wallet-security"]
+categories = ["cryptography::cryptocurrencies", "parser-implementations"]
+
+[features]
+default = ["rpc", "cli"]
+# JSON-RPC driver for proxy resolution and simulation (native only).
+rpc = ["dep:ureq"]
+cli = ["rpc", "ceg-signing/os-rng", "ceg-signing/fs", "dep:clap"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+ceg-jcs = { path = "../ceg-jcs", version = "0.1.0" }
+ceg-signing = { path = "../crypto-signing", version = "0.1.0", default-features = false }
+sha3 = "0.12"
+sha2 = "0.11"
+hex = "0.4"
+num-bigint = { version = "0.4", default-features = false, features = ["std", "serde"] }
+num-traits = "0.2"
+ureq = { version = "3", features = ["json"], optional = true }
+clap = { version = "4", features = ["derive", "env"], optional = true }
+
+[[bin]]
+name = "ceg-intent"
+required-features = ["cli"]
