@@ -139,15 +139,17 @@ def verify(version, sha, refs):
 
 
 def publish(version, sha, refs):
-    public_probe(sha)
     remote = output("git", "-c", "protocol.version=2", "ls-remote", REMOTE, "HEAD", *refs)
     seen = {ref: value for value, ref in (line.split() for line in remote.splitlines())}
     need(re.fullmatch(r"[0-9a-f]{64}", seen.get("HEAD", "")), "Remote did not advertise a SHA-256 HEAD")
     existing = {ref: seen[ref] for ref in refs if ref in seen}
     if existing:
         need(existing == dict.fromkeys(refs, sha), "Go tag set is mixed or points to a different commit. Reconcile manually.")
+        # Once tagged, Go resolves the bare commit to the tag, while the proxy may keep the
+        # earlier pseudo-version, so a rerun only checks discovery of the tagged version.
         print("All Go tags already point at the release commit.", flush=True)
     else:
+        public_probe(sha)
         leases = [f"--force-with-lease={ref}:" for ref in refs]
         refspecs = [f"{sha}:{ref}" for ref in refs]
         git = ("git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")
