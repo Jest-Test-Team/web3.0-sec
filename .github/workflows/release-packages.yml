@@ -12,12 +12,8 @@ on:
         description: Stable X.Y.Z version without a v prefix
         type: string
         required: true
-      source_sha:
-        description: Full 64-character commit SHA of the selected main revision
-        type: string
-        required: true
       publish:
-        description: Publish after preflight and environment approval
+        description: Publish after preflight and environment approval (main only; dry runs may use another branch)
         type: boolean
         default: false
 
@@ -34,23 +30,42 @@ defaults:
 
 env:
   RELEASE_VERSION: ${{ inputs.version }}
-  RELEASE_SHA: ${{ inputs.source_sha }}
+  # Every job releases the commit the dispatch resolved, never a later branch head.
+  RELEASE_SHA: ${{ github.sha }}
+  RELEASE_PUBLISH: ${{ inputs.publish }}
   GIT_TERMINAL_PROMPT: '0'
 
 jobs:
   preflight:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
     steps:
-      - name: Check dispatch inputs and fetch the pinned SHA-256 source
+      - name: Check dispatch inputs and fetch the dispatched SHA-256 source
+        id: source
         run: |
-          [[ "$GITHUB_REPOSITORY" == Jest-Test-Team/web3.0-sec && "$GITHUB_REF" == refs/heads/main ]]
-          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{64}$ && "$RELEASE_SHA" == "$GITHUB_SHA" ]]
-          [[ "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          fail() { echo "::error title=Release preflight::$*"; exit 1; }
+          [[ "$GITHUB_REPOSITORY" == Jest-Test-Team/web3.0-sec ]] \
+            || fail "Releases run only in Jest-Test-Team/web3.0-sec, not $GITHUB_REPOSITORY."
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            [[ "$RELEASE_PUBLISH" != true ]] \
+              || fail "publish=true requires dispatching on main, but this run was dispatched on $GITHUB_REF. Use publish=false for a dry run from another branch."
+            echo "::warning title=Dry run::Dispatched on $GITHUB_REF, not main. Preflight runs, nothing is published."
+          fi
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{64}$ ]] \
+            || fail "The dispatched commit $RELEASE_SHA is not a 64-character SHA-256 object ID."
+          [[ "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
+            || fail "version '$RELEASE_VERSION' is not a stable X.Y.Z version without a v prefix (for example 0.1.0)."
           git init -q --object-format=sha256
-          git -c protocol.version=2 fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$RELEASE_SHA"
+          git -c protocol.version=2 fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$RELEASE_SHA" \
+            || fail "Could not fetch the dispatched commit $RELEASE_SHA from $GITHUB_REPOSITORY."
           git checkout -q --detach FETCH_HEAD
-          [[ "$(git rev-parse HEAD)" == "$RELEASE_SHA" ]]
+          head=$(git rev-parse HEAD)
+          [[ "$head" == "$RELEASE_SHA" ]] \
+            || fail "Fetched commit $head differs from the dispatched commit $RELEASE_SHA."
+          echo "sha=$RELEASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "Releasing version $RELEASE_VERSION of the ${{ inputs.channel }} channel from $GITHUB_REF at $RELEASE_SHA (publish=$RELEASE_PUBLISH)."
 
       - name: Check npm manifest versions
         if: inputs.channel == 'npm'
@@ -68,7 +83,8 @@ jobs:
       - name: Build and dry-run scoped npm tarballs
         if: inputs.channel == 'npm'
         run: |
-          [[ "$(npm --version)" == 11.19.0 ]]
+          npm_version=$(npm --version)
+          [[ "$npm_version" == 11.19.0 ]] || { echo "::error::Expected npm 11.19.0 from Node 24.20.0, found $npm_version."; exit 1; }
           pnpm install --frozen-lockfile --ignore-scripts
           python3 tools/release-packages.py npm-build "$RELEASE_VERSION" "$RUNNER_TEMP/npm-release"
           cp tools/release-packages.py "$RUNNER_TEMP/npm-release/"
@@ -126,8 +142,13 @@ jobs:
           name: npm-release
           path: ${{ runner.temp }}/npm-release
       - name: Publish the verified npm tarballs using OIDC
+        env:
+          PREFLIGHT_SHA: ${{ needs.preflight.outputs.sha }}
         run: |
-          [[ "$(npm --version)" == 11.19.0 ]]
+          [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Publishing requires a dispatch on main, not $GITHUB_REF."; exit 1; }
+          [[ "$PREFLIGHT_SHA" == "$RELEASE_SHA" ]] || { echo "::error::Preflight verified $PREFLIGHT_SHA but this job would release $RELEASE_SHA."; exit 1; }
+          npm_version=$(npm --version)
+          [[ "$npm_version" == 11.19.0 ]] || { echo "::error::Expected npm 11.19.0 from Node 24.20.0, found $npm_version."; exit 1; }
           cd "$RUNNER_TEMP"
           python3 npm-release/release-packages.py npm-publish "$RELEASE_VERSION" "$RUNNER_TEMP/npm-release"
 
@@ -143,12 +164,20 @@ jobs:
     env:
       RUSTUP_TOOLCHAIN: '1.100.0'
     steps:
-      - name: Fetch the same pinned SHA-256 source
+      - name: Fetch the commit preflight verified
+        env:
+          PREFLIGHT_SHA: ${{ needs.preflight.outputs.sha }}
         run: |
+          fail() { echo "::error title=Release source::$*"; exit 1; }
+          [[ "$GITHUB_REF" == refs/heads/main ]] || fail "Publishing requires a dispatch on main, not $GITHUB_REF."
+          [[ "$PREFLIGHT_SHA" == "$RELEASE_SHA" ]] \
+            || fail "Preflight verified $PREFLIGHT_SHA but this job would release $RELEASE_SHA."
           git init -q --object-format=sha256
-          git -c protocol.version=2 fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$RELEASE_SHA"
+          git -c protocol.version=2 fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$RELEASE_SHA" \
+            || fail "Could not fetch the dispatched commit $RELEASE_SHA."
           git checkout -q --detach FETCH_HEAD
-          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" && "$RELEASE_SHA" == "$GITHUB_SHA" ]]
+          head=$(git rev-parse HEAD)
+          [[ "$head" == "$RELEASE_SHA" ]] || fail "Fetched commit $head differs from the dispatched commit $RELEASE_SHA."
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -185,12 +214,20 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Fetch the same pinned SHA-256 source
+      - name: Fetch the commit preflight verified
+        env:
+          PREFLIGHT_SHA: ${{ needs.preflight.outputs.sha }}
         run: |
+          fail() { echo "::error title=Release source::$*"; exit 1; }
+          [[ "$GITHUB_REF" == refs/heads/main ]] || fail "Publishing requires a dispatch on main, not $GITHUB_REF."
+          [[ "$PREFLIGHT_SHA" == "$RELEASE_SHA" ]] \
+            || fail "Preflight verified $PREFLIGHT_SHA but this job would release $RELEASE_SHA."
           git init -q --object-format=sha256
-          git -c protocol.version=2 fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$RELEASE_SHA"
+          git -c protocol.version=2 fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$RELEASE_SHA" \
+            || fail "Could not fetch the dispatched commit $RELEASE_SHA."
           git checkout -q --detach FETCH_HEAD
-          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" && "$RELEASE_SHA" == "$GITHUB_SHA" ]]
+          head=$(git rev-parse HEAD)
+          [[ "$head" == "$RELEASE_SHA" ]] || fail "Fetched commit $head differs from the dispatched commit $RELEASE_SHA."
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.1'

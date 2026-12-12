@@ -48,9 +48,16 @@ def output(*args):
     return run(*args, stdout=subprocess.PIPE, text=True).stdout.strip()
 
 
+def fail(message):
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        # One annotation per message; escape so multi-line text stays in the annotation.
+        message = "::error::" + message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    raise SystemExit(message)
+
+
 def need(condition, message):
     if not condition:
-        raise SystemExit(message)
+        fail(message)
 
 
 def scoped(name):
@@ -126,9 +133,9 @@ def check_npm_version(version):
     else:
         mismatches.append("Align all six npm manifest versions and their workspace dependency ranges on main first.")
         version_input = "version set to the shared manifest version"
-    mismatches.append("For a dry run, dispatch release-packages.yml on main with channel=npm, "
-                      f"{version_input}, source_sha set to the selected main commit, and publish=false.")
-    raise SystemExit("\n".join(mismatches))
+    mismatches.append(f"Dispatch release-packages.yml with channel=npm and {version_input}, "
+                      "or change the manifests on main to the intended release version first.")
+    fail("\n".join(mismatches))
 
 
 def npm_build(version, directory):
@@ -257,7 +264,9 @@ def crate_build(version, directory):
     earlier = {"ceg-jcs"}
     for name, dependencies in {"ceg-jcs": set(), **CRATES}.items():
         pkg = packages[name]
-        need(pkg["version"] == version and pkg["publish"] is None, f"{name}: unexpected version or publish restriction")
+        need(pkg["version"] == version, f"{name}: Cargo.toml has version {pkg['version']}, but the release input is "
+             f"{version}. Dispatch channel=rust with version={pkg['version']} or update the workspace version first.")
+        need(pkg["publish"] is None, f"{name}: Cargo.toml restricts publishing ({pkg['publish']}).")
         need(not any(target["kind"] == ["custom-build"] for target in pkg["targets"]), f"{name}: review build script")
         actual = {dep["name"]: dep["req"] for dep in pkg["dependencies"] if dep.get("path")}
         need(actual == {dep: f"^{version}" for dep in dependencies} and dependencies <= earlier,
