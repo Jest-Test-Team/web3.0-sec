@@ -88,7 +88,9 @@ func (e *BudgetError) Unwrap() error { return ErrBudget }
 // is pending or settled: the caller replays Record instead of paying twice.
 type DuplicateError struct{ Record *Record }
 
-func (e *DuplicateError) Error() string { return "duplicate payment " + e.Record.ID + " (" + string(e.Record.Status) + ")" }
+func (e *DuplicateError) Error() string {
+	return "duplicate payment " + e.Record.ID + " (" + string(e.Record.Status) + ")"
+}
 
 // Store is the firewall's state.
 type Store interface {

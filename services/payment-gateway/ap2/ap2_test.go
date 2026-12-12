@@ -43,7 +43,7 @@ func payment() Payment {
 
 func closed(p Payment) map[string]any {
 	return map[string]any{"vct": VCTPayment, "transaction_id": p.TransactionID, "payee": map[string]any{"id": p.Payee.ID},
-		"payment_amount": map[string]any{"amount": p.Amount.Amount, "currency": p.Amount.Currency},
+		"payment_amount":     map[string]any{"amount": p.Amount.Amount, "currency": p.Amount.Currency},
 		"payment_instrument": map[string]any{"id": p.Instrument.ID, "type": p.Instrument.Type}}
 }
 

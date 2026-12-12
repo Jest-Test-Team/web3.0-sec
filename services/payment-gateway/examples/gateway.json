@@ -1,0 +1,30 @@
+{
+  "listen": "127.0.0.1:8402",
+  "signers": {
+    "hot-wallet": { "kind": "local", "key_env": "CEG_PAY_KEY" }
+  },
+  "agents": [
+    {
+      "id": "research-bot",
+      "signer": "hot-wallet",
+      "owner": "alice",
+      "rate_per_minute": 30,
+      "assets": [
+        {
+          "network": "eip155:84532",
+          "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+          "symbol": "USDC",
+          "decimals": 6,
+          "currency": "USD",
+          "per_payment_max": "1000000",
+          "window_max": "5000000",
+          "step_up_above": "500000"
+        }
+      ]
+    }
+  ],
+  "kyt": { "chain": "ethereum", "block": "high", "review": "medium" },
+  "step_up": { "rp_id": "localhost", "origins": ["http://localhost:8402"], "credentials_file": "passkeys.json" },
+  "log": { "path": "decisions.jsonl", "key_file": "log-key.json" },
+  "allow_private_networks": true
+}

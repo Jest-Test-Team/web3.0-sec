@@ -1,0 +1,25 @@
+{
+  "listen": "0.0.0.0:8402",
+  "signers": {
+    "hsm": { "kind": "pkcs11", "module": "/usr/lib/softhsm/libsofthsm2.so", "token_label": "ceg-dev", "pin_env": "CEG_PAY_HSM_PIN", "key_label": "agent-payments" }
+  },
+  "store": { "kind": "postgres", "dsn_env": "CEG_PAY_POSTGRES_DSN", "schema": "payment_gateway" },
+  "agents": [
+    {
+      "id": "procurement-agent",
+      "signer": "hsm",
+      "owner": "treasury-oncall",
+      "rate_per_minute": 10,
+      "payees": ["0xe18537dde53124d77dc9311a7dead4a12a7d8480"],
+      "hosts": ["*.vendor.example"],
+      "require_mandate": true,
+      "assets": [
+        { "network": "eip155:8453", "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", "symbol": "USDC", "decimals": 6,
+          "currency": "USD", "per_payment_max": "50000000", "window_max": "500000000", "step_up_above": "10000000" }
+      ]
+    }
+  ],
+  "ap2": { "audience": "ceg-payment-gateway", "trusted_keys": [ { "kty": "EC", "crv": "P-256", "kid": "user-1", "x": "REPLACE", "y": "REPLACE" } ] },
+  "step_up": { "rp_id": "pay.example.com", "origins": ["https://pay.example.com"], "credentials_file": "/var/lib/payment-gateway/passkeys.json" },
+  "log": { "path": "/var/lib/payment-gateway/decisions.jsonl", "key_file": "/etc/payment-gateway/log-key.json" }
+}

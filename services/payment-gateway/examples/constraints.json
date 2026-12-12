@@ -1,0 +1,6 @@
+[
+  { "type": "payment.amount_range", "currency": "USD", "min": 0, "max": 100 },
+  { "type": "payment.allowed_payees", "allowed": [ { "id": "0xe18537dde53124d77dc9311a7dead4a12a7d8480" } ] },
+  { "type": "payment.budget", "max": 5.00, "currency": "USD" },
+  { "type": "payment.agent_recurrence", "frequency": "ON_DEMAND", "max_occurrences": 20 }
+]

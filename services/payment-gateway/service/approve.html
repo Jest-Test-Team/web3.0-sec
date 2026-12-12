@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Approve payment</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem;color:#1b1b1f}
+.card{border:1px solid #d0d0d7;border-radius:8px;padding:1rem 1.25rem}code{word-break:break-all}
+button{font:inherit;padding:.6rem 1.2rem;border-radius:6px;border:0;background:#1f4fd1;color:#fff;cursor:pointer}
+button:disabled{background:#9aa4bf}#status{margin-top:1rem}</style></head>
+<body><h1>Approve agent payment</h1>
+<div class="card"><p id="summary">Loading…</p><p>Expires: <span id="expires">–</span></p></div>
+<p>Only approve if you asked your agent to make this payment. Your passkey signs a challenge bound to exactly this payment.</p>
+<button id="go" disabled>Approve with passkey</button><p id="status" role="status"></p>
+<script>
+const id = location.pathname.split("/").pop();
+const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+const enc = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const status = document.getElementById("status");
+let opts;
+fetch(`/v1/stepup/${id}/options`, { method: "POST" }).then((r) => r.json()).then((j) => {
+  if (j.error) { status.textContent = j.message; return; }
+  document.getElementById("summary").textContent = j.summary;
+  document.getElementById("expires").textContent = new Date(j.expires_at).toLocaleString();
+  opts = j.options.publicKey; document.getElementById("go").disabled = false;
+});
+document.getElementById("go").onclick = async () => {
+  const pk = { ...opts, challenge: b64(opts.challenge), allowCredentials: (opts.allowCredentials || []).map((c) => ({ ...c, id: b64(c.id) })) };
+  try {
+    const c = await navigator.credentials.get({ publicKey: pk });
+    const body = { id: c.id, rawId: enc(c.rawId), type: c.type, response: { clientDataJSON: enc(c.response.clientDataJSON),
+      authenticatorData: enc(c.response.authenticatorData), signature: enc(c.response.signature),
+      userHandle: c.response.userHandle ? enc(c.response.userHandle) : null } };
+    const r = await fetch(`/v1/stepup/${id}/finish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    status.textContent = j.approved ? "Approved. Your agent can now retry the payment." : j.message;
+  } catch (e) { status.textContent = "Not approved: " + e.message; }
+};
+</script></body></html>

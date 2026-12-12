@@ -221,3 +221,12 @@ func AuthorizationDigest(d Domain, primaryType string, a Authorization) ([]byte,
 	}
 	return Keccak256([]byte{0x19, 0x01}, sep, structHash), nil
 }
+
+// MustUint parses a uint256 or returns zero.
+func MustUint(s string) *big.Int {
+	n, err := Uint256(s)
+	if err != nil {
+		return new(big.Int)
+	}
+	return n
+}

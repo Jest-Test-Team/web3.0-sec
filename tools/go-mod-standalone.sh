@@ -12,7 +12,9 @@ prefix="github.com/Jest-Test-Team/web3.0-sec/"
 self="$(cd "$dir" && GOWORK=off go list -m)"
 cd "$dir"
 rel="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$root" "$dir")"
-mods="$(grep -o "${prefix}[A-Za-z0-9/._-]*" go.mod | sort -u | grep -vx "$self" || true)"
+# Every workspace module, so transitive sibling requirements resolve too.
+mods="$(cd "$root" && go work edit -json | python3 -c 'import json,sys; [print(u["DiskPath"]) for u in json.load(sys.stdin)["Use"]]' |
+  while read -r d; do (cd "$root/$d" && GOWORK=off go list -m); done | sort -u | grep -vx "$self" || true)"
 cleanup() { for m in $mods; do GOWORK=off go mod edit -dropreplace "$m"; done; }
 trap cleanup EXIT
 for m in $mods; do GOWORK=off go mod edit -replace "$m=$rel/${m#"$prefix"}"; done

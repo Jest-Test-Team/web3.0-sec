@@ -29,4 +29,5 @@ replace (
 	github.com/Jest-Test-Team/web3.0-sec/go/signing v0.1.0 => ./go/signing
 	github.com/Jest-Test-Team/web3.0-sec/go/travelrule v0.1.0 => ./go/travelrule
 	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.0 => ./go/wasmhost
+	github.com/Jest-Test-Team/web3.0-sec/services/payment-gateway v0.1.0 => ./services/payment-gateway
 )

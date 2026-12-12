@@ -95,4 +95,5 @@ var modules = []module{
 	{"H3", "On-chain SIEM Connector", "available", "ceg siem / siem-connector"},
 	{"H2", "Transaction Intent Verifier", "available", "ceg intent / ceg-intent / intent-verifier"},
 	{"H8", "Travel Rule Policy Engine", "available", "ceg travelrule / ceg-policy / travelrule"},
+	{"H1", "Agent Payment Firewall (x402 / AP2)", "available", "ceg pay / payment-gateway / ceg-payment-firewall-mcp"},
 }

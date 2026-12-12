@@ -20,7 +20,7 @@ TypeScript and Go through a single WebAssembly module, so nothing is implemented
 | E4 | crypto-intel-collector ✅ | `go/intel-collector` |
 | N1 | Verifiable Evidence Engine ✅ | `crates/evidence-core`, `crates/evidence-verifier`, `go/evidence`, `packages/evidence` |
 | N2 | Crypto Investigation AI Eval ✅ | `crates/invest-eval-core`, `packages/invest-eval`, `packages/n8n-nodes-crypto-invest-eval`, `go/invest-eval`, `benchmark/ai-investigation` |
-| H1 | Agent Payment Firewall | `services/payment-gateway` |
+| H1 | Agent Payment Firewall ✅ | `services/payment-gateway`, `packages/payment-firewall`, `crates/payment-client` |
 | H2 | Transaction Intent Verifier ✅ | `crates/intent-verifier`, `go/intent`, `packages/intent` |
 | H3 | On-chain SIEM Connector ✅ | `agents/siem-connector` |
 | H4 | Stablecoin Risk Engine | `services/stablecoin-risk` |
@@ -54,6 +54,7 @@ docker compose -f deploy/compose/soc-demo.yml up -d --build   # H3 SOC dashboard
 go run ./go/ceg intent verify go/intent/examples/permit-phishing-request.json   # H2: exit 3, PERMIT_SIGNATURE
 go run ./go/ceg travelrule decide go/travelrule/examples/transfer-sanctioned.json   # H8: exit 4, REJECT
 go run ./go/ceg sign keygen -alg ml-dsa-65+ed25519 -out pq.json   # N6: post-quantum hybrid key
+go run ./go/ceg pay mock & go run ./go/ceg pay help                # H1: agent payment firewall (x402 / AP2)
 npx crypto-investigation-mcp --cases-dir ./cases --key analyst.json   # H5 over E2 + N1 (MCP, stdio)
 make test                                       # Rust + Go + TS
 ```
