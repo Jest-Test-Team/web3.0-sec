@@ -1,7 +1,9 @@
 # Publishes N2 (crypto-invest-eval) to npm (library + n8n node) and crates.io.
 # Trusted publishing (OIDC): no long-lived tokens. Configure each package's trusted publisher
 # (repository Jest-Test-Team/web3.0-sec, workflow release-invest-eval.yml, environment "release")
-# on npmjs.com and crates.io before the first real run. Go is released by pushing the tag
+# on npmjs.com and crates.io before the first real run. crates.io can only add a trusted publisher
+# to a crate that already exists, so the first crates.io publish uses a CARGO_REGISTRY_TOKEN secret
+# in the "release" environment (see the crate job). Go is released by pushing the tag
 # go/invest-eval/vX.Y.Z (and go/invest-eval/anthropic/vX.Y.Z).
 name: release-invest-eval
 on:
@@ -20,17 +22,18 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       # actions/checkout cannot fetch SHA-256 repositories (actions/checkout#1843), so check out by hand.
       - name: checkout (sha256)
         run: |
           git init -q --object-format=sha256 .
-          git remote add origin "${{ github.server_url }}/${{ github.repository }}"
-          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
-      - uses: dtolnay/rust-toolchain@1.100.0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: dtolnay/rust-toolchain@fb72c7dba8678c49f2203198a77b99871dcab9f6 # 1.100.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
           node-version: 24
           cache: pnpm
@@ -47,18 +50,21 @@ jobs:
     permissions:
       contents: read
       id-token: write # npm trusted publishing + provenance
+    timeout-minutes: 15
     strategy:
+      # One package failing its prepublish check must not cancel the other's publish.
+      fail-fast: false
       matrix:
         package: [packages/invest-eval, packages/n8n-nodes-crypto-invest-eval]
     steps:
       - name: checkout (sha256)
         run: |
           git init -q --object-format=sha256 .
-          git remote add origin "${{ github.server_url }}/${{ github.repository }}"
-          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -87,26 +93,73 @@ jobs:
   crate:
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: release
     permissions:
       contents: read
       id-token: write # crates.io trusted publishing
+    env:
+      CRATES: ceg-jcs crypto-invest-eval
     steps:
       - name: checkout (sha256)
         run: |
           git init -q --object-format=sha256 .
-          git remote add origin "${{ github.server_url }}/${{ github.repository }}"
-          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth=1 origin "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
-      - uses: dtolnay/rust-toolchain@1.100.0
+      - uses: dtolnay/rust-toolchain@fb72c7dba8678c49f2203198a77b99871dcab9f6 # 1.100.0
       - name: dry run
         if: github.event_name == 'workflow_dispatch' && inputs.dry_run
         run: cargo publish --dry-run -p ceg-jcs -p crypto-invest-eval
-      - uses: rust-lang/crates-io-auth-action@v1
+      # Skip crate versions that are already on crates.io so a re-run after a partial publish
+      # (or after the npm leg failed) does not fail on "crate version already exists".
+      - name: plan (skip versions already on crates.io)
+        id: plan
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          set -euo pipefail
+          meta="$(cargo metadata --no-deps --format-version 1 --locked)"
+          pending=()
+          for crate in $CRATES; do
+            version="$(jq -r --arg n "$crate" '.packages[] | select(.name == $n) | .version' <<<"$meta")"
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]
+            code="$(curl -sS -o /dev/null -w '%{http_code}' -A 'web3.0-sec release workflow' \
+              "https://crates.io/api/v1/crates/$crate/$version")"
+            case "$code" in
+              200) echo "::notice::$crate $version is already on crates.io, skipping" ;;
+              404) pending+=("$crate") ;;
+              *) echo "::error::crates.io answered HTTP $code for $crate $version"; exit 1 ;;
+            esac
+          done
+          echo "crates=${pending[*]}" >> "$GITHUB_OUTPUT"
+      # Trusted publishing must be configured on crates.io for each crate (repository
+      # Jest-Test-Team/web3.0-sec, workflow release-invest-eval.yml, environment "release").
+      # crates.io only allows that for crates that already exist, so the first publish of ceg-jcs
+      # and crypto-invest-eval needs a CARGO_REGISTRY_TOKEN secret in the "release" environment;
+      # configure trusted publishing afterwards and delete the secret.
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        if: steps.plan.outputs.crates != ''
         id: auth
+        continue-on-error: true
       - name: publish
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        if: steps.plan.outputs.crates != ''
         env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        run: cargo publish -p ceg-jcs -p crypto-invest-eval
+          OIDC_OUTCOME: ${{ steps.auth.outcome }}
+          OIDC_TOKEN: ${{ steps.auth.outputs.token }}
+          FALLBACK_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          PENDING: ${{ steps.plan.outputs.crates }}
+        run: |
+          set -euo pipefail
+          if [[ "$OIDC_OUTCOME" == success && -n "$OIDC_TOKEN" ]]; then
+            echo 'Publishing with a crates.io trusted publishing token.'
+            export CARGO_REGISTRY_TOKEN="$OIDC_TOKEN"
+          elif [[ -n "$FALLBACK_TOKEN" ]]; then
+            echo '::warning::Trusted publishing exchange failed; falling back to the CARGO_REGISTRY_TOKEN secret.'
+            export CARGO_REGISTRY_TOKEN="$FALLBACK_TOKEN"
+          else
+            echo '::error::No crates.io credentials: configure trusted publishing for these crates or add CARGO_REGISTRY_TOKEN to the release environment.'
+            exit 1
+          fi
+          args=()
+          for crate in $PENDING; do args+=(-p "$crate"); done
+          cargo publish --locked "${args[@]}"
