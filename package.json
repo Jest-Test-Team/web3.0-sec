@@ -21,7 +21,8 @@
     "overrides": {
       "zod": "^4.6.6",
       "css-what": "^8.1.0",
-      "stream-json": "^3.6.0"
+      "stream-json": "^3.6.0",
+      "glob": "^14.0.6"
     }
   }
 }
