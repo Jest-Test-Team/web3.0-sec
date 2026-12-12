@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ceg-security-test
+  labels:
+    app: ceg-security-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ceg-security-test
+  template:
+    metadata:
+      labels:
+        app: ceg-security-test
+    spec:
+      # SECURITY-DEMO: runs as root and no read-only rootfs — Checkov/Kubescape should flag.
+      containers:
+        - name: ceg-security-test
+          image: ceg-security-test:latest
+          imagePullPolicy: Never
+          # securityContext:
+          #   runAsNonRoot: true
+          #   runAsUser: 65534
+          #   readOnlyRootFilesystem: true
+          #   allowPrivilegeEscalation: false
+          #   capabilities:
+          #     drop: ["ALL"]
+          ports:
+            - containerPort: 8080
+          env:
+            # SECURITY-DEMO: secret inline in manifest — use a Secret ref instead.
+            - name: CEG_AUTH_TOKEN
+              value: "demo-placeholder-do-not-commit-real-secrets"
+            - name: CEG_SECURITY_GATE_MODE
+              value: "audit"

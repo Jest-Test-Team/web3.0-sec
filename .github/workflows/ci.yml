@@ -12,6 +12,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  security:
+    permissions: {}
+    uses: ./.github/workflows/ci-sec-check.yml
+
   rust:
     runs-on: ubuntu-latest
     steps:

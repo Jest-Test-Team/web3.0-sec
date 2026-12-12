@@ -18,6 +18,17 @@
     "mcp": true
   },
   {
+    "package": "packages/intent",
+    "host": true,
+    "wasm": "go/intent/intent.wasm",
+    "mcp": true
+  },
+  {
+    "package": "packages/signing",
+    "host": true,
+    "wasm": "go/signing/signing.wasm"
+  },
+  {
     "package": "packages/n8n-nodes-crypto-invest-eval",
     "dir": "nodes/CryptoInvestEval/_generated",
     "host": true,

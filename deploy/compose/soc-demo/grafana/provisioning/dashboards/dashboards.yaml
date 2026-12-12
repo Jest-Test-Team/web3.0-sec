@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: ceg
+    folder: ChainEvidence Guard
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

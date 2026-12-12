@@ -1,0 +1,9 @@
+{
+  "intel": {
+    "ops": ["risk_score", "labels", "sanctions", "fund_flow"],
+    "watch": [
+      { "chain": "ethereum", "address": "0xd3dfe119538e4c935d507c6d9bb6a336af25f874", "tags": ["counterparty"] },
+      { "chain": "tron", "address": "TmP65Ct1kdSQ5pDgc2MzMrqSwQEiMFjK1", "tags": ["otc-desk"] }
+    ]
+  }
+}

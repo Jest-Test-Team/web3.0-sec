@@ -1,0 +1,21 @@
+{
+  "context": {
+    "eip712": {
+      "deployments": [{ "chainId": 1, "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" }]
+    }
+  },
+  "metadata": { "owner": "Example token", "token": { "ticker": "USDC", "decimals": 6 } },
+  "display": {
+    "formats": {
+      "Permit": {
+        "intent": "Authorize spending",
+        "fields": [
+          { "path": "spender", "label": "Spender", "format": "addressName" },
+          { "path": "value", "label": "Amount", "format": "tokenAmount", "params": { "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" } },
+          { "path": "deadline", "label": "Valid until", "format": "date", "params": { "encoding": "timestamp" } }
+        ],
+        "excluded": ["owner", "nonce"]
+      }
+    }
+  }
+}

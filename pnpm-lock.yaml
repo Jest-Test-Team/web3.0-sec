@@ -5,12 +5,13 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  zod: ^4.6.6
-  css-what: ^8.1.0
-  stream-json: ^3.6.0
-  glob: ^14.0.6
-  minimatch: ^11.0.8
-  qs: ^6.16.1
+  css-what@<8.1.0: ^8.1.0
+  glob@>=9.0.0 <14.0.6: ^14.0.6
+  minimatch@>=7.0.0 <11.0.8: ^11.0.8
+  qs@>=6.7.0 <6.16.1: ^6.16.1
+  stream-json@<3.6.0: ^3.6.0
+  uuid@<11.1.1: ^11.1.1
+  '@anthropic-ai/sdk>zod': ^4.6.6
 
 importers:
 
@@ -27,6 +28,8 @@ importers:
         version: 7.0.2
 
   packages/evidence: {}
+
+  packages/intent: {}
 
   packages/invest-eval:
     devDependencies:
@@ -58,39 +61,47 @@ importers:
     devDependencies:
       '@n8n/node-cli':
         specifier: 1.5.5
-        version: 1.5.5(@browserbasehq/sdk@2.30.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(@typescript-eslint/parser@8.70.0(eslint@9.29.0)(typescript@5.9.2))(@typescript-eslint/utils@8.75.0(eslint@9.29.0)(typescript@5.9.2))(eslint@9.29.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(n8n-workflow@3.5.3(zod@4.6.7))(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(playwright@1.66.0)(typescript@5.9.2)(ws@8.23.2)
+        version: 1.5.5(@browserbasehq/sdk@2.31.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(zod@3.25.76))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(@typescript-eslint/parser@8.70.0(eslint@9.29.0)(typescript@5.9.2))(@typescript-eslint/utils@8.75.0(eslint@9.29.0)(typescript@5.9.2))(eslint@9.29.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(n8n-workflow@3.5.3(zod@3.25.76))(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(playwright@1.66.0)(typescript@5.9.2)(ws@8.23.2)
       eslint:
         specifier: 9.29.0
         version: 9.29.0
       n8n-workflow:
         specifier: 3.5.3
-        version: 3.5.3(zod@4.6.7)
+        version: 3.5.3(zod@3.25.76)
       prettier:
         specifier: 3.6.2
         version: 3.6.2
       typescript:
         specifier: 5.9.2
         version: 5.9.2
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
 
   packages/n8n-nodes-crypto-invest-eval:
     devDependencies:
       '@n8n/node-cli':
         specifier: 1.5.5
-        version: 1.5.5(@browserbasehq/sdk@2.30.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(@typescript-eslint/parser@8.70.0(eslint@9.29.0)(typescript@5.9.2))(@typescript-eslint/utils@8.75.0(eslint@9.29.0)(typescript@5.9.2))(eslint@9.29.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(n8n-workflow@3.5.3(zod@4.6.7))(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(playwright@1.66.0)(typescript@5.9.2)(ws@8.23.2)
+        version: 1.5.5(@browserbasehq/sdk@2.31.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(zod@3.25.76))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(@typescript-eslint/parser@8.70.0(eslint@9.29.0)(typescript@5.9.2))(@typescript-eslint/utils@8.75.0(eslint@9.29.0)(typescript@5.9.2))(eslint@9.29.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(n8n-workflow@3.5.3(zod@3.25.76))(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(playwright@1.66.0)(typescript@5.9.2)(ws@8.23.2)
       eslint:
         specifier: 9.29.0
         version: 9.29.0
       n8n-workflow:
         specifier: 3.5.3
-        version: 3.5.3(zod@4.6.7)
+        version: 3.5.3(zod@3.25.76)
       prettier:
         specifier: 3.6.2
         version: 3.6.2
       typescript:
         specifier: 5.9.2
         version: 5.9.2
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
 
   packages/sdk-typescript: {}
+
+  packages/signing: {}
 
   packages/types: {}
 
@@ -121,7 +132,7 @@ packages:
   '@asteasolutions/zod-to-openapi@7.3.4':
     resolution: {integrity: sha512-/2rThQ5zPi9OzVwes6U7lK1+Yvug0iXu25olp7S0XsYmOqnyMfxH7gdSQjn/+DSOHRg7wnotwGJSyL+fBKdnEA==}
     peerDependencies:
-      zod: ^4.6.6
+      zod: ^3.20.2
 
   '@babel/runtime@7.29.19':
     resolution: {integrity: sha512-+JezpAGYSxs8/Yd+4fNxF/LkLzqd/YXn6RGpTsU4peX1EhXkUUYJ/A4fgEDh74BRCaznV/1jaN7ovUS+xN/Hbg==}
@@ -130,8 +141,8 @@ packages:
   '@borewit/text-codec@0.2.3':
     resolution: {integrity: sha512-49CycTz1aAZmvFcwkeFyhud1HUmRIB5Tabf7ALV+VA4Iu85MTfz2cUwzPagMFAdVBvrWdkCxG67I30tUwwpKsw==}
 
-  '@browserbasehq/sdk@2.30.0':
-    resolution: {integrity: sha512-torTaroV6mIzArFQdqu9Xc8AHNkdmcFy/pjGICEHheQtywSXdHq4zhLRTdBY9IITJyPiTHK5E4NmMNNBwoGoeg==}
+  '@browserbasehq/sdk@2.31.0':
+    resolution: {integrity: sha512-AmRxaMYOsHrOfSE/Iju2HSTO592x2QYNPjTUEDlPfRt/j/TPMUURNy9xxsXKC0YWzbhwVLzYqsHOCyGjtPnYsw==}
 
   '@browserbasehq/stagehand@1.14.0':
     resolution: {integrity: sha512-Hi/EzgMFWz+FKyepxHTrqfTPjpsuBS4zRy3e9sbMpBgLPv+9c0R+YZEvS7Bw4mTS66QtvvURRT6zgDGFotthVQ==}
@@ -669,7 +680,7 @@ packages:
     engines: {node: '>=18'}
     peerDependencies:
       '@langchain/core': ^1.3.4
-      zod: ^4.6.6
+      zod: ^3.25.32 || ^4.2.0
 
   '@langchain/openai@1.4.1':
     resolution: {integrity: sha512-jaHk4TnLqWrQ1KYmavvwCImW6x8pBy6LLTK73tzSMg7HBLbq0g/l7EkpMcxZWDOvyufuCXUqO2bj47apcOhw6Q==}
@@ -713,7 +724,7 @@ packages:
   '@n8n/api-types@2.5.4':
     resolution: {integrity: sha512-K5PYvi18rWjnclXLqIyWiMjeVeCs0BJ2qvwoY5hUTxyi5b1QhX5dql7zF4oAB+BFStuLlI1viXZwZRC67b/SBQ==}
     peerDependencies:
-      zod: ^4.6.6
+      zod: 3.25.76
 
   '@n8n/backend-common@2.5.4':
     resolution: {integrity: sha512-sBp/25xiEdBTPS9od+rdE2hARPEiPAH/p3IFeOPdjMnzpB1IgYuu8g1BCYTV1m37VBpRuYv0+XjiC68XrTcQJw==}
@@ -748,7 +759,7 @@ packages:
   '@n8n/inbound-auth@1.5.3':
     resolution: {integrity: sha512-H/8mgJX1kKgW6NqH5L1grbS0/4/HrijdHFG+zQ8izItsZnjKvmaBF16t0tS4ZJYY4lgQbHu4gnEHhkufpHVMlQ==}
     peerDependencies:
-      zod: ^4.6.6
+      zod: 3.25.76
 
   '@n8n/node-cli@1.5.5':
     resolution: {integrity: sha512-hAEb+r4KWgO72M1aA1Ka7dpMaK7u4sFH3qWtbiXQHdAhaQSmidOK2GooqoBPG5OjYOGfpzSk7R2wj8SUIvJ4qA==}
@@ -1316,6 +1327,9 @@ packages:
   axios@1.22.0:
     resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
 
+  balanced-match@1.0.2:
+    resolution: {integrity: sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==}
+
   balanced-match@4.0.4:
     resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
     engines: {node: 18 || 20 || >=22}
@@ -1332,6 +1346,9 @@ packages:
 
   boolbase@1.0.0:
     resolution: {integrity: sha512-JZOSA7Mo9sNGB8+UjSgzdLtokWAky1zbztM3WRLCbZ70/3cTANmQmOdR7y2g+J0e2WXywy1yS468tY+IruqEww==}
+
+  brace-expansion@1.1.22:
+    resolution: {integrity: sha512-CKLDTuSsN0+r1ThM0WkzzBI7dnPI6xEGfa/JnVYIK9JNBA1N1NyPwXVHor//NKD/y3sDxp764sZdLhFK7pH8XQ==}
 
   brace-expansion@5.1.4:
     resolution: {integrity: sha512-67xbBmHsLUybwUsV3GakzDq/IcaE7bdwqj3BVasf47RkxthHS8jWUTDVydoODGiIUJbsgqDlII9SAIA83YlfHQ==}
@@ -1435,6 +1452,9 @@ packages:
   comment-parser@1.4.11:
     resolution: {integrity: sha512-bZMt5Mw4GgsMmnOZ5mHsHzyexC5JgzDbyMk5P0/RMqVPbK9sL+qOQyTGO95xCWQ8VhUzCbTdKkgcgGuofaVjuw==}
     engines: {node: '>= 12.0.0'}
+
+  concat-map@0.0.1:
+    resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
 
   cpu-features@0.0.10:
     resolution: {integrity: sha512-9IkYqtX3YHPCzoVg1Py+o9057a3i0fp7S530UWokCSaFVTc7CwXPRiOjRjBQQ18ZCNafx78YfnG+HALxtVmOGA==}
@@ -2173,6 +2193,9 @@ packages:
     resolution: {integrity: sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg==}
     engines: {node: 20 || >=22}
 
+  minimatch@3.1.5:
+    resolution: {integrity: sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==}
+
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
 
@@ -2190,7 +2213,7 @@ packages:
   n8n-workflow@3.5.3:
     resolution: {integrity: sha512-hvczdFFQt3TRcAJiUf5ORh4MgxEWLmqtY4W9EvUWoq1KDWI9uvhn0AjKO18wY8Q0EdTXOCNuJW4MpZAsWRxViA==}
     peerDependencies:
-      zod: ^4.6.6
+      zod: 3.25.76
 
   nan@2.30.0:
     resolution: {integrity: sha512-P5mokDkSvCGBz6mZDD/2l+w9QoICRXdCyZ9ONGmTePr40oihJg3Kpn0YU3twKd6PJnwSlLBWNQeOT6yWEV2c4A==}
@@ -2723,11 +2746,6 @@ packages:
   util@0.12.5:
     resolution: {integrity: sha512-kZf/K6hEIrWHI6XqOFUiiMa+79wE/D8Q+NCNAWclkyg3b4d2k7s0QGepNjiABc+aR3N1PAyHL7p6UcLY6LmrnA==}
 
-  uuid@10.0.0:
-    resolution: {integrity: sha512-8XkAphELsDnEGrDxUOHB3RGvXz6TeuYSGEZBOjtTtPm2lwhGBjLgOzLHB63IUWfBpNucQjND6d3AOudO+H3RWQ==}
-    deprecated: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
-    hasBin: true
-
   uuid@11.1.1:
     resolution: {integrity: sha512-vIYxrBCC/N/K+Js3qSN88go7kIfNPssr/hHCesKCQNAjmgvYS2oqr69kIufEG+O4+PfezOH4EbIeHCfFov8ZgQ==}
     hasBin: true
@@ -2837,12 +2855,15 @@ packages:
   zod-to-json-schema@3.23.3:
     resolution: {integrity: sha512-TYWChTxKQbRJp5ST22o/Irt9KC5nj7CdBKYB/AosCRdj/wxEMvv4NNaj9XVUHDOIp53ZxArGhnw5HMZziPFjog==}
     peerDependencies:
-      zod: ^4.6.6
+      zod: ^3.23.3
 
   zod-to-json-schema@3.25.2:
     resolution: {integrity: sha512-O/PgfnpT1xKSDeQYSCfRI5Gy3hPf91mKVDuYLUHZJMiDFptvP41MSnWofm8dnCm0256ZNfZIM7DSzuSMAFnjHA==}
     peerDependencies:
-      zod: ^4.6.6
+      zod: ^3.25.28 || ^4
+
+  zod@3.25.76:
+    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
@@ -2879,16 +2900,16 @@ snapshots:
       '@types/json-schema': 7.0.15
       js-yaml: 4.3.3
 
-  '@asteasolutions/zod-to-openapi@7.3.4(zod@4.6.7)':
+  '@asteasolutions/zod-to-openapi@7.3.4(zod@3.25.76)':
     dependencies:
       openapi3-ts: 4.6.3
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@babel/runtime@7.29.19': {}
 
   '@borewit/text-codec@0.2.3': {}
 
-  '@browserbasehq/sdk@2.30.0':
+  '@browserbasehq/sdk@2.31.0':
     dependencies:
       '@types/node': 18.19.130
       '@types/node-fetch': 2.6.13
@@ -2900,17 +2921,17 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(zod@4.6.7)':
+  '@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
       '@anthropic-ai/sdk': 0.27.3
-      '@browserbasehq/sdk': 2.30.0
+      '@browserbasehq/sdk': 2.31.0
       '@playwright/test': 1.66.0
       deepmerge: 4.3.1
       dotenv: 16.6.1
-      openai: 6.49.0(ws@8.23.2)(zod@4.6.7)
+      openai: 6.49.0(ws@8.23.2)(zod@3.25.76)
       ws: 8.23.2
-      zod: 4.6.7
-      zod-to-json-schema: 3.25.2(zod@4.6.7)
+      zod: 3.25.76
+      zod-to-json-schema: 3.25.2(zod@3.25.76)
     transitivePeerDependencies:
       - bufferutil
       - encoding
@@ -2980,7 +3001,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 2.1.7
       debug: 4.4.3(supports-color@8.1.1)
-      minimatch: 11.0.12
+      minimatch: 3.1.5
     transitivePeerDependencies:
       - supports-color
 
@@ -3003,7 +3024,7 @@ snapshots:
       ignore: 5.3.2
       import-fresh: 3.3.1
       js-yaml: 4.3.3
-      minimatch: 11.0.12
+      minimatch: 3.1.5
       strip-json-comments: 3.1.1
     transitivePeerDependencies:
       - supports-color
@@ -3052,20 +3073,20 @@ snapshots:
 
   '@jsdevtools/ono@7.1.3': {}
 
-  '@langchain/classic@1.0.27(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)':
+  '@langchain/classic@1.0.27(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)':
     dependencies:
-      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@langchain/openai': 1.4.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(ws@8.23.2)
-      '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
+      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
+      '@langchain/openai': 1.4.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(ws@8.23.2)
+      '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))
       handlebars: 4.7.10
       js-yaml: 4.3.3
       jsonpointer: 5.0.1
       openapi-types: 12.1.3
-      uuid: 10.0.0
+      uuid: 11.1.1
       yaml: 2.9.1
-      zod: 4.6.7
+      zod: 3.25.76
     optionalDependencies:
-      langsmith: 0.14.6(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      langsmith: 0.14.6(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@modelcontextprotocol/sdk'
@@ -3077,24 +3098,24 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/community@1.1.27(@browserbasehq/sdk@2.30.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.17)(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(lodash@4.18.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(pdf-parse@2.4.5)(playwright@1.66.0)(ws@8.23.2)':
+  '@langchain/community@1.1.27(@browserbasehq/sdk@2.31.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(zod@3.25.76))(@ibm-cloud/watsonx-ai@1.7.17)(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(lodash@4.18.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(pdf-parse@2.4.5)(playwright@1.66.0)(ws@8.23.2)':
     dependencies:
-      '@browserbasehq/stagehand': 1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(zod@4.6.7)
+      '@browserbasehq/stagehand': 1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(zod@3.25.76)
       '@ibm-cloud/watsonx-ai': 1.7.17
-      '@langchain/classic': 1.0.27(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@langchain/openai': 1.4.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(ws@8.23.2)
+      '@langchain/classic': 1.0.27(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
+      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
+      '@langchain/openai': 1.4.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(ws@8.23.2)
       binary-extensions: 2.3.0
       flat: 5.0.2
       ibm-cloud-sdk-core: 5.9.7
       js-yaml: 4.3.3
-      langsmith: 0.14.6(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      langsmith: 0.14.6(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       math-expression-evaluator: 2.0.7
-      openai: 6.49.0(ws@8.23.2)(zod@4.6.7)
-      uuid: 10.0.0
-      zod: 4.6.7
+      openai: 6.49.0(ws@8.23.2)(zod@3.25.76)
+      uuid: 11.1.1
+      zod: 3.25.76
     optionalDependencies:
-      '@browserbasehq/sdk': 2.30.0
+      '@browserbasehq/sdk': 2.31.0
       ignore: 7.0.17
       jsonwebtoken: 9.0.3
       lodash: 4.18.1
@@ -3109,15 +3130,15 @@ snapshots:
       - '@smithy/hash-node'
       - peggy
 
-  '@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)':
+  '@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)':
     dependencies:
       '@cfworker/json-schema': 4.1.8
       '@standard-schema/spec': 1.1.0
       js-tiktoken: 1.0.21
-      langsmith: 0.14.6(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      langsmith: 0.14.6(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       mustache: 4.2.0
       p-queue: 6.6.2
-      zod: 4.6.7
+      zod: 3.25.76
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
       - '@opentelemetry/api'
@@ -3126,48 +3147,48 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))':
+  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))':
     dependencies:
-      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
 
-  '@langchain/langgraph-sdk@1.17.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))':
+  '@langchain/langgraph-sdk@1.17.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))':
     dependencies:
-      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       '@langchain/protocol': 0.0.21
       '@types/json-schema': 7.0.15
       p-queue: 9.3.5
       p-retry: 7.1.1
 
-  '@langchain/langgraph@1.7.9(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)':
+  '@langchain/langgraph@1.7.9(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(zod@3.25.76)':
     dependencies:
-      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
-      '@langchain/langgraph-sdk': 1.17.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
+      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))
+      '@langchain/langgraph-sdk': 1.17.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))
       '@langchain/protocol': 0.0.21
       '@standard-schema/spec': 1.1.0
-      zod: 4.6.7
+      zod: 3.25.76
     transitivePeerDependencies:
       - react
       - react-dom
 
-  '@langchain/openai@1.4.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(ws@8.23.2)':
+  '@langchain/openai@1.4.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(ws@8.23.2)':
     dependencies:
-      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       js-tiktoken: 1.0.21
-      openai: 6.49.0(ws@8.23.2)(zod@4.6.7)
-      zod: 4.6.7
+      openai: 6.49.0(ws@8.23.2)(zod@3.25.76)
+      zod: 3.25.76
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@smithy/hash-node'
       - '@smithy/signature-v4'
       - ws
 
-  '@langchain/openai@1.4.4(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(ws@8.23.2)':
+  '@langchain/openai@1.4.4(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(ws@8.23.2)':
     dependencies:
-      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       js-tiktoken: 1.0.21
-      openai: 6.49.0(ws@8.23.2)(zod@4.6.7)
-      zod: 4.6.7
+      openai: 6.49.0(ws@8.23.2)(zod@3.25.76)
+      zod: 3.25.76
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@smithy/hash-node'
@@ -3176,9 +3197,9 @@ snapshots:
 
   '@langchain/protocol@0.0.21': {}
 
-  '@langchain/textsplitters@1.0.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))':
+  '@langchain/textsplitters@1.0.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))':
     dependencies:
-      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       js-tiktoken: 1.0.21
 
   '@lezer/common@1.5.7': {}
@@ -3193,9 +3214,9 @@ snapshots:
 
   '@marijn/find-cluster-break@1.0.4': {}
 
-  '@n8n/ai-node-sdk@1.5.5(@browserbasehq/sdk@2.30.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(playwright@1.66.0)(ws@8.23.2)':
+  '@n8n/ai-node-sdk@1.5.5(@browserbasehq/sdk@2.31.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(zod@3.25.76))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(playwright@1.66.0)(ws@8.23.2)':
     dependencies:
-      '@n8n/ai-utilities': 1.5.5(@browserbasehq/sdk@2.30.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(playwright@1.66.0)(ws@8.23.2)
+      '@n8n/ai-utilities': 1.5.5(@browserbasehq/sdk@2.31.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(zod@3.25.76))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(playwright@1.66.0)(ws@8.23.2)
     transitivePeerDependencies:
       - '@arcjet/redact'
       - '@aws-crypto/sha256-js'
@@ -3328,29 +3349,29 @@ snapshots:
       - ws
       - youtubei.js
 
-  '@n8n/ai-utilities@1.5.5(@browserbasehq/sdk@2.30.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(playwright@1.66.0)(ws@8.23.2)':
+  '@n8n/ai-utilities@1.5.5(@browserbasehq/sdk@2.31.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(zod@3.25.76))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(playwright@1.66.0)(ws@8.23.2)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
-      '@langchain/classic': 1.0.27(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@langchain/community': 1.1.27(@browserbasehq/sdk@2.30.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.17)(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(lodash@4.18.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(pdf-parse@2.4.5)(playwright@1.66.0)(ws@8.23.2)
-      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@langchain/openai': 1.4.4(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(ws@8.23.2)
-      '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
-      '@n8n/api-types': 2.5.4(zod@4.6.7)
+      '@langchain/classic': 1.0.27(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
+      '@langchain/community': 1.1.27(@browserbasehq/sdk@2.31.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(zod@3.25.76))(@ibm-cloud/watsonx-ai@1.7.17)(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(lodash@4.18.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(pdf-parse@2.4.5)(playwright@1.66.0)(ws@8.23.2)
+      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
+      '@langchain/openai': 1.4.4(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(ws@8.23.2)
+      '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))
+      '@n8n/api-types': 2.5.4(zod@3.25.76)
       '@n8n/backend-network': 2.5.5
       '@n8n/errors': 1.4.0
       '@n8n/typescript-config': 2.4.0
       '@n8n/utils': 2.5.1
       '@thednp/dommatrix': 3.1.7
       js-tiktoken: 1.0.21
-      langchain: 1.2.30(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      langchain: 1.2.30(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       lodash: 4.18.1
-      n8n-workflow: 3.5.3(zod@4.6.7)
+      n8n-workflow: 3.5.3(zod@3.25.76)
       pdf-parse: 2.4.5
       tmp-promise: 3.0.3
       undici: 7.30.5
-      zod: 4.6.7
-      zod-to-json-schema: 3.23.3(zod@4.6.7)
+      zod: 3.25.76
+      zod-to-json-schema: 3.23.3(zod@3.25.76)
     transitivePeerDependencies:
       - '@arcjet/redact'
       - '@aws-crypto/sha256-js'
@@ -3483,33 +3504,33 @@ snapshots:
       - ws
       - youtubei.js
 
-  '@n8n/api-types@2.5.4(zod@4.6.7)':
+  '@n8n/api-types@2.5.4(zod@3.25.76)':
     dependencies:
-      '@asteasolutions/zod-to-openapi': 7.3.4(zod@4.6.7)
-      '@n8n/inbound-auth': 1.5.3(zod@4.6.7)
+      '@asteasolutions/zod-to-openapi': 7.3.4(zod@3.25.76)
+      '@n8n/inbound-auth': 1.5.3(zod@3.25.76)
       '@n8n/permissions': 1.5.0
       '@n8n/utils': 2.5.1
       '@n8n_io/ai-assistant-sdk': 1.27.0
-      n8n-workflow: 3.5.3(zod@4.6.7)
+      n8n-workflow: 3.5.3(zod@3.25.76)
       validator: 13.15.26
       xss: 1.0.15
-      zod: 4.6.7
+      zod: 3.25.76
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@n8n/backend-common@2.5.4(zod@4.6.7)':
+  '@n8n/backend-common@2.5.4(zod@3.25.76)':
     dependencies:
       '@n8n/config': 3.5.2
       '@n8n/constants': 1.4.0
-      '@n8n/decorators': 2.5.4(zod@4.6.7)
+      '@n8n/decorators': 2.5.4(zod@3.25.76)
       '@n8n/di': 1.4.0
       '@n8n/errors': 1.4.0
       '@n8n/utils': 2.5.1
       callsites: 3.1.0
       flatted: 3.4.2
       logform: 2.6.1
-      n8n-workflow: 3.5.3(zod@4.6.7)
+      n8n-workflow: 3.5.3(zod@3.25.76)
       picocolors: 1.0.1
       stream-json: 3.9.0
       winston: 3.14.2
@@ -3521,7 +3542,7 @@ snapshots:
 
   '@n8n/backend-network@2.5.5':
     dependencies:
-      '@n8n/backend-common': 2.5.4(zod@4.6.7)
+      '@n8n/backend-common': 2.5.4(zod@3.25.76)
       '@n8n/config': 3.5.2
       '@n8n/constants': 1.4.0
       '@n8n/di': 1.4.0
@@ -3533,11 +3554,11 @@ snapshots:
       http-proxy-agent: 7.0.2
       https-proxy-agent: 7.0.6
       iconv-lite: 0.6.3
-      n8n-workflow: 3.5.3(zod@4.6.7)
+      n8n-workflow: 3.5.3(zod@3.25.76)
       proxy-from-env: 1.1.0
       qs: 6.17.2
       undici: 7.30.5
-      zod: 4.6.7
+      zod: 3.25.76
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -3547,19 +3568,19 @@ snapshots:
       '@n8n/constants': 1.4.0
       '@n8n/di': 1.4.0
       reflect-metadata: 0.2.2
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@n8n/constants@1.4.0': {}
 
-  '@n8n/decorators@2.5.4(zod@4.6.7)':
+  '@n8n/decorators@2.5.4(zod@3.25.76)':
     dependencies:
-      '@n8n/api-types': 2.5.4(zod@4.6.7)
+      '@n8n/api-types': 2.5.4(zod@3.25.76)
       '@n8n/constants': 1.4.0
       '@n8n/di': 1.4.0
       '@n8n/errors': 1.4.0
       '@n8n/permissions': 1.5.0
       lodash: 4.18.1
-      n8n-workflow: 3.5.3(zod@4.6.7)
+      n8n-workflow: 3.5.3(zod@3.25.76)
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -3573,7 +3594,7 @@ snapshots:
     dependencies:
       callsites: 3.1.0
 
-  '@n8n/eslint-plugin-community-nodes@1.5.1(eslint@9.29.0)(n8n-workflow@3.5.3(zod@4.6.7))(typescript@5.9.2)':
+  '@n8n/eslint-plugin-community-nodes@1.5.1(eslint@9.29.0)(n8n-workflow@3.5.3(zod@3.25.76))(typescript@5.9.2)':
     dependencies:
       '@n8n/constants': 1.4.0
       '@n8n/utils': 2.5.1
@@ -3585,7 +3606,7 @@ snapshots:
       domhandler: 5.0.3
       eslint: 9.29.0
       fastest-levenshtein: 1.0.16
-      n8n-workflow: 3.5.3(zod@4.6.7)
+      n8n-workflow: 3.5.3(zod@3.25.76)
       pluralize: 8.0.0
       postcss: 8.5.34
       saxes: 6.0.0
@@ -3609,24 +3630,24 @@ snapshots:
       quickjs-emscripten-core: 0.32.0
       title-case: 3.0.3
       transliteration: 2.3.5
-      zod: 4.6.7
+      zod: 3.25.76
 
-  '@n8n/inbound-auth@1.5.3(zod@4.6.7)':
+  '@n8n/inbound-auth@1.5.3(zod@3.25.76)':
     dependencies:
       '@n8n/errors': 1.4.0
       '@n8n/permissions': 1.5.0
-      n8n-workflow: 3.5.3(zod@4.6.7)
-      zod: 4.6.7
+      n8n-workflow: 3.5.3(zod@3.25.76)
+      zod: 3.25.76
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@n8n/node-cli@1.5.5(@browserbasehq/sdk@2.30.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(@typescript-eslint/parser@8.70.0(eslint@9.29.0)(typescript@5.9.2))(@typescript-eslint/utils@8.75.0(eslint@9.29.0)(typescript@5.9.2))(eslint@9.29.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(n8n-workflow@3.5.3(zod@4.6.7))(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(playwright@1.66.0)(typescript@5.9.2)(ws@8.23.2)':
+  '@n8n/node-cli@1.5.5(@browserbasehq/sdk@2.31.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(zod@3.25.76))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(@typescript-eslint/parser@8.70.0(eslint@9.29.0)(typescript@5.9.2))(@typescript-eslint/utils@8.75.0(eslint@9.29.0)(typescript@5.9.2))(eslint@9.29.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(n8n-workflow@3.5.3(zod@3.25.76))(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(playwright@1.66.0)(typescript@5.9.2)(ws@8.23.2)':
     dependencies:
       '@clack/prompts': 0.11.0
       '@eslint/js': 9.39.5
-      '@n8n/ai-node-sdk': 1.5.5(@browserbasehq/sdk@2.30.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(zod@4.6.7))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(playwright@1.66.0)(ws@8.23.2)
-      '@n8n/eslint-plugin-community-nodes': 1.5.1(eslint@9.29.0)(n8n-workflow@3.5.3(zod@4.6.7))(typescript@5.9.2)
+      '@n8n/ai-node-sdk': 1.5.5(@browserbasehq/sdk@2.31.0)(@browserbasehq/stagehand@1.14.0(@playwright/test@1.66.0)(deepmerge@4.3.1)(dotenv@16.6.1)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(zod@3.25.76))(@ibm-cloud/watsonx-ai@1.7.17)(@opentelemetry/api@1.10.0)(ibm-cloud-sdk-core@5.9.7)(ignore@7.0.17)(jsonwebtoken@9.0.3)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(playwright@1.66.0)(ws@8.23.2)
+      '@n8n/eslint-plugin-community-nodes': 1.5.1(eslint@9.29.0)(n8n-workflow@3.5.3(zod@3.25.76))(typescript@5.9.2)
       '@n8n/utils': 2.5.1
       '@oclif/core': 4.14.0
       change-case: 5.4.4
@@ -3782,7 +3803,7 @@ snapshots:
 
   '@n8n/permissions@1.5.0':
     dependencies:
-      zod: 4.6.7
+      zod: 3.25.76
 
   '@n8n/tournament@2.5.1':
     dependencies:
@@ -4294,6 +4315,8 @@ snapshots:
       - debug
       - supports-color
 
+  balanced-match@1.0.2: {}
+
   balanced-match@4.0.4: {}
 
   base64-js@1.5.1: {}
@@ -4305,6 +4328,11 @@ snapshots:
   binary-extensions@2.3.0: {}
 
   boolbase@1.0.0: {}
+
+  brace-expansion@1.1.22:
+    dependencies:
+      balanced-match: 1.0.2
+      concat-map: 0.0.1
 
   brace-expansion@5.1.4:
     dependencies:
@@ -4403,6 +4431,8 @@ snapshots:
   commander@2.20.3: {}
 
   comment-parser@1.4.11: {}
+
+  concat-map@0.0.1: {}
 
   cpu-features@0.0.10:
     dependencies:
@@ -4624,7 +4654,7 @@ snapshots:
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
       lodash.merge: 4.6.2
-      minimatch: 11.0.12
+      minimatch: 3.1.5
       natural-compare: 1.4.0
       optionator: 0.9.4
     transitivePeerDependencies:
@@ -4872,7 +4902,7 @@ snapshots:
       jsonwebtoken: 9.0.3
       load-esm: 1.0.3
       mime-types: 2.1.35
-      retry-axios: 2.6.0(axios@1.22.0)
+      retry-axios: 2.6.0(axios@1.22.0(debug@4.4.3))
       tough-cookie: 6.1.0
     transitivePeerDependencies:
       - supports-color
@@ -5045,14 +5075,14 @@ snapshots:
 
   kuler@2.0.0: {}
 
-  langchain@1.2.30(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2):
+  langchain@1.2.30(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2):
     dependencies:
-      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@langchain/langgraph': 1.7.9(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
-      langsmith: 0.14.6(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/core': 1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
+      '@langchain/langgraph': 1.7.9(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))(zod@3.25.76)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.2.8(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2))
+      langsmith: 0.14.6(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2)
       uuid: 11.1.1
-      zod: 4.6.7
+      zod: 3.25.76
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
       - '@opentelemetry/api'
@@ -5063,12 +5093,12 @@ snapshots:
       - react-dom
       - ws
 
-  langsmith@0.14.6(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@4.6.7))(ws@8.23.2):
+  langsmith@0.14.6(@opentelemetry/api@1.10.0)(openai@6.49.0(ws@8.23.2)(zod@3.25.76))(ws@8.23.2):
     dependencies:
       p-queue: 6.6.2
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
-      openai: 6.49.0(ws@8.23.2)(zod@4.6.7)
+      openai: 6.49.0(ws@8.23.2)(zod@3.25.76)
       ws: 8.23.2
 
   levn@0.4.1:
@@ -5160,6 +5190,10 @@ snapshots:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.1.4
 
+  minimatch@3.1.5:
+    dependencies:
+      brace-expansion: 1.1.22
+
   minimist@1.2.8: {}
 
   minipass@7.1.3: {}
@@ -5168,7 +5202,7 @@ snapshots:
 
   mustache@4.2.0: {}
 
-  n8n-workflow@3.5.3(zod@4.6.7):
+  n8n-workflow@3.5.3(zod@3.25.76):
     dependencies:
       '@codemirror/autocomplete': 6.20.0
       '@n8n/constants': 1.4.0
@@ -5195,7 +5229,7 @@ snapshots:
       transliteration: 2.3.5
       uuid: 11.1.1
       xml2js: 0.6.2
-      zod: 4.6.7
+      zod: 3.25.76
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -5252,10 +5286,10 @@ snapshots:
     dependencies:
       fn.name: 1.1.0
 
-  openai@6.49.0(ws@8.23.2)(zod@4.6.7):
+  openai@6.49.0(ws@8.23.2)(zod@3.25.76):
     optionalDependencies:
       ws: 8.23.2
-      zod: 4.6.7
+      zod: 3.25.76
 
   openapi-types@12.1.3: {}
 
@@ -5404,7 +5438,7 @@ snapshots:
 
   resolve-pkg-maps@1.0.0: {}
 
-  retry-axios@2.6.0(axios@1.22.0):
+  retry-axios@2.6.0(axios@1.22.0(debug@4.4.3)):
     dependencies:
       axios: 1.22.0(debug@4.4.3)
 
@@ -5708,8 +5742,6 @@ snapshots:
       is-typed-array: 1.1.15
       which-typed-array: 1.1.24
 
-  uuid@10.0.0: {}
-
   uuid@11.1.1: {}
 
   validator@13.15.26: {}
@@ -5812,12 +5844,15 @@ snapshots:
 
   yocto-queue@0.1.0: {}
 
-  zod-to-json-schema@3.23.3(zod@4.6.7):
+  zod-to-json-schema@3.23.3(zod@3.25.76):
     dependencies:
-      zod: 4.6.7
+      zod: 3.25.76
 
-  zod-to-json-schema@3.25.2(zod@4.6.7):
+  zod-to-json-schema@3.25.2(zod@3.25.76):
     dependencies:
-      zod: 4.6.7
+      zod: 3.25.76
 
-  zod@4.6.7: {}
+  zod@3.25.76: {}
+
+  zod@4.6.7:
+    optional: true

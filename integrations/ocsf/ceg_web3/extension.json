@@ -1,0 +1,7 @@
+{
+  "caption": "ChainEvidence Guard Web3",
+  "name": "ceg_web3",
+  "uid": 999,
+  "version": "0.1.0",
+  "description": "Adds a web3 object to OCSF findings: chain, address, transaction, block and the normalized on-chain events (crypto-intel-collector ceg.event/1) that triggered a detection. The uid 999 is a private-range placeholder; register an extension uid with the OCSF project before production use."
+}

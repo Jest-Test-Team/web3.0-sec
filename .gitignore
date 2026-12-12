@@ -21,3 +21,6 @@ coverage/
 # local data
 .data/
 reports/out/
+
+# built binaries
+/go/ceg/ceg

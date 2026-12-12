@@ -1,0 +1,30 @@
+{
+  "originator": {
+    "originatorPersons": [
+      {
+        "naturalPerson": {
+          "name": { "nameIdentifier": [{ "primaryIdentifier": "Ma​llory", "nameIdentifierType": "ALIA" }] },
+          "dateAndPlaceOfBirth": { "dateOfBirth": "2999-02-30", "placeOfBirth": "Nowhere" },
+          "countryOfResidence": "XX"
+        },
+        "legalPerson": { "name": { "nameIdentifier": [] } }
+      }
+    ]
+  },
+  "beneficiary": {
+    "beneficiaryPersons": [
+      { "naturalPerson": { "name": { "nameIdentifier": [{ "primaryIdentifier": "Bob", "nameIdentifierType": "LEGL" }] }, "geographicAddress": [{ "addressType": "HOME", "townName": "Paris", "country": "FR" }] } }
+    ]
+  },
+  "originatingVASP": {
+    "originatingVASP": {
+      "legalPerson": {
+        "name": { "nameIdentifier": [{ "legalPersonName": "Bad VASP", "legalPersonNameIdentifierType": "SHRT" }] },
+        "nationalIdentification": { "nationalIdentifier": "5493001KJTIIGC8Y1R13", "nationalIdentifierType": "LEIX", "countryOfIssue": "DE" }
+      }
+    }
+  },
+  "transferPath": { "transferPath": [{ "intermediaryVASP": { "legalPerson": { "name": { "nameIdentifier": [{ "legalPersonName": "Hop", "legalPersonNameIdentifierType": "LEGL" }] } } }, "sequence": 0 }, { "intermediaryVASP": { "legalPerson": { "name": { "nameIdentifier": [{ "legalPersonName": "Hop2", "legalPersonNameIdentifierType": "LEGL" }] } } }, "sequence": 0 }] },
+  "payloadMetadata": { "transliterationMethod": ["latn"] },
+  "extra": true
+}

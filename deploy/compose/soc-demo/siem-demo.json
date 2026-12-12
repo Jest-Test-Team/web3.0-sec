@@ -1,0 +1,8 @@
+{
+  "collector": {},
+  "outputs": [
+    { "type": "opensearch", "url": "http://opensearch:9200", "index": "ceg-alerts", "events_index": "ceg-events", "include_events": true, "template": true },
+    { "type": "otlp", "url": "http://otel-collector:4318", "service_name": "siem-connector-demo" },
+    { "type": "jsonl", "path": "-", "format": "cef" }
+  ]
+}

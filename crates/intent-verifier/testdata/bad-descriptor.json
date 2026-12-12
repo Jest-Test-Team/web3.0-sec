@@ -1,0 +1,15 @@
+{
+  "context": { "contract": { "deployments": [{ "chainId": 1, "address": "0x1234" }], "abi": ["function transfer(address to, uint256 amount)"] } },
+  "display": {
+    "formats": {
+      "transfer(address to,uint256 amount)": {
+        "fields": [
+          { "path": "to", "label": "To", "format": "tokenAmount" },
+          { "path": "recipient", "label": "Recipient", "format": "addressName" }
+        ],
+        "required": ["amount"]
+      },
+      "mint(address to,uint256 amount)": { "intent": "Mint", "fields": [] }
+    }
+  }
+}

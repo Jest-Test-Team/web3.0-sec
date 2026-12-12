@@ -1,0 +1,42 @@
+name: Non-functional benchmarks
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 3 * * 1'
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  benchmarks:
+    if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - name: Check out public SHA-256 revision
+        env:
+          CHECK_REF: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$CHECK_REF" =~ ^[0-9a-f]{64}$ ]]
+          git init -q --template= --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git -c credential.helper= fetch -q --no-tags --depth=1 origin "$CHECK_REF"
+          git checkout -q --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$CHECK_REF" ]]
+
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+          cache: false
+
+      - name: Benchmark synthetic evidence verification and loopback decisions
+        run: |
+          set -euo pipefail
+          python3 tools/nonfunctional-benchmarks.py | tee -a "$GITHUB_STEP_SUMMARY"

@@ -10,6 +10,10 @@ use ceg_wasm_abi::Registry;
 pub mod eval;
 #[cfg(feature = "evidence")]
 pub mod evidence;
+#[cfg(feature = "intent")]
+pub mod intent;
+#[cfg(feature = "policy")]
+pub mod policy;
 #[cfg(feature = "signing")]
 pub mod signing;
 
@@ -33,6 +37,14 @@ pub fn registry() -> Registry {
     #[cfg(feature = "eval")]
     {
         r = eval::ops(r);
+    }
+    #[cfg(feature = "intent")]
+    {
+        r = intent::ops(r);
+    }
+    #[cfg(feature = "policy")]
+    {
+        r = policy::ops(r);
     }
     r
 }

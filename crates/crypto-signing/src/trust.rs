@@ -70,11 +70,25 @@ pub struct VerifyPolicy {
     /// RFC 3339 time used for validity windows (e.g. the evidence timestamp); None skips the check.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<String>,
+    /// At least one valid signature must be quantum-safe (ML-DSA-65 or the composite).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub require_quantum_safe: bool,
+    /// At least one valid signature must carry a classical component (Ed25519, P-256 or the
+    /// composite). Together with `require_quantum_safe` this is the hybrid requirement.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub require_classical: bool,
 }
 
 impl Default for VerifyPolicy {
     fn default() -> Self {
-        Self { min_signatures: 1, required_algorithms: vec![], allowed_algorithms: vec![], at: None }
+        Self {
+            min_signatures: 1,
+            required_algorithms: vec![],
+            allowed_algorithms: vec![],
+            at: None,
+            require_quantum_safe: false,
+            require_classical: false,
+        }
     }
 }
 
@@ -165,6 +179,12 @@ impl TrustStore {
             if !valid_algs.contains(a) {
                 failures.push(format!("missing required {a} signature"));
             }
+        }
+        if policy.require_quantum_safe && !valid_algs.iter().any(|a| a.is_quantum_safe()) {
+            failures.push("missing a valid quantum-safe signature".into());
+        }
+        if policy.require_classical && !valid_algs.iter().any(|a| a.has_classical_component()) {
+            failures.push("missing a valid signature with a classical component".into());
         }
         VerifyReport { ok: failures.is_empty(), valid_signatures: valid_kids.len(), checks, policy_failures: failures }
     }

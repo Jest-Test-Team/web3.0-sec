@@ -1,0 +1,38 @@
+# Trivy configuration for ChainEvidence Guard security-test
+# https://aquasecurity.github.io/trivy/latest/docs/reference/configuration/
+
+types:
+  - library
+  - apk
+  - dpkg
+  - rpm
+
+# Skip files/dirs that are not dependencies or are demo-only
+skip-files:
+  - security-test/signing/provenance.md
+  - target/
+
+# Severity thresholds (tune in audit mode first)
+severity:
+  - UNKNOWN
+  - LOW
+  - MEDIUM
+  - HIGH
+  - CRITICAL
+
+# Ignore unfixed vulnerabilities initially (tune false positives)
+ignore-unfixed: true
+
+# CVSS scores to consider
+cvss:
+  min-score: 0
+
+# Vulnerability type
+vuln-type:
+  - library
+  - lang
+
+# Output formats
+format:
+  - sarif
+  - table

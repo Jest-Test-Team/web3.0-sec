@@ -1,0 +1,18 @@
+{
+  "caption": "ChainEvidence Guard Web3 Dictionary",
+  "description": "Attributes added by the ceg_web3 extension.",
+  "name": "dictionary",
+  "attributes": {
+    "web3": { "caption": "Web3", "description": "On-chain context of the finding.", "type": "web3" },
+    "rule": { "caption": "Rule", "description": "Name of the Web3 detection rule, e.g. ContractUpgradeDetected.", "type": "string_t" },
+    "chain": { "caption": "Chain", "description": "Chain identifier, e.g. ethereum, tron, bitcoin.", "type": "string_t" },
+    "address": { "caption": "Address", "description": "The watched blockchain address the finding concerns.", "type": "string_t" },
+    "tx_hash": { "caption": "Transaction Hash", "description": "Hash of the triggering transaction.", "type": "string_t" },
+    "block_number": { "caption": "Block Number", "description": "Height of the block containing the triggering event.", "type": "long_t" },
+    "block_hash": { "caption": "Block Hash", "description": "Hash of that block; changes after a reorganization.", "type": "string_t" },
+    "events": { "caption": "Events", "description": "IDs of the ceg.event/1 events that triggered the finding.", "type": "string_t", "is_array": true },
+    "tags": { "caption": "Tags", "description": "Operator tags of the watched address (treasury, hot-wallet, counterparty).", "type": "string_t", "is_array": true },
+    "facts": { "caption": "Facts", "description": "Rule-specific evidence (amounts, thresholds, counterparties).", "type": "json_t" },
+    "provenance": { "caption": "Provenance", "description": "Source of the intelligence data: provider, method, request ID, retrieval time, response hash.", "type": "json_t" }
+  }
+}

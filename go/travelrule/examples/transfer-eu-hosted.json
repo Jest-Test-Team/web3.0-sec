@@ -1,0 +1,127 @@
+{
+  "id": "wd-1001",
+  "direction": "outgoing",
+  "at": "2026-12-10T09:30:00Z",
+  "asset": "USDC",
+  "amount": "500",
+  "value": {
+    "amount": "463.00",
+    "currency": "EUR"
+  },
+  "counterparty_vasp": {
+    "id": "did:example:exemple-echange",
+    "name": "Exemple Échange SAS",
+    "country": "FR",
+    "protocols": [
+      "trisa"
+    ]
+  },
+  "wallet": "hosted",
+  "risk": {
+    "score": 12,
+    "level": "low",
+    "sanctioned": false
+  },
+  "ivms101": {
+    "originator": {
+      "originatorPersons": [
+        {
+          "naturalPerson": {
+            "name": {
+              "nameIdentifier": [
+                {
+                  "primaryIdentifier": "Müller",
+                  "secondaryIdentifier": "Anna",
+                  "nameIdentifierType": "LEGL"
+                }
+              ]
+            },
+            "geographicAddress": [
+              {
+                "addressType": "HOME",
+                "streetName": "Hauptstraße",
+                "buildingNumber": "12",
+                "postcode": "10115",
+                "townName": "Berlin",
+                "country": "DE"
+              }
+            ],
+            "dateAndPlaceOfBirth": {
+              "dateOfBirth": "1988-04-02",
+              "placeOfBirth": "Hamburg"
+            },
+            "countryOfResidence": "DE"
+          }
+        }
+      ],
+      "accountNumber": [
+        "0x00000000000000000000000000000000000a11ce"
+      ]
+    },
+    "beneficiary": {
+      "beneficiaryPersons": [
+        {
+          "naturalPerson": {
+            "name": {
+              "nameIdentifier": [
+                {
+                  "primaryIdentifier": "Dubois",
+                  "secondaryIdentifier": "Jean",
+                  "nameIdentifierType": "LEGL"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "accountNumber": [
+        "0x0000000000000000000000000000000000000b0b"
+      ]
+    },
+    "originatingVASP": {
+      "originatingVASP": {
+        "legalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "legalPersonName": "Example Custody GmbH",
+                "legalPersonNameIdentifierType": "LEGL"
+              }
+            ]
+          },
+          "nationalIdentification": {
+            "nationalIdentifier": "5493001KJTIIGC8Y1R12",
+            "nationalIdentifierType": "LEIX"
+          },
+          "countryOfRegistration": "DE"
+        }
+      }
+    },
+    "beneficiaryVASP": {
+      "beneficiaryVASP": {
+        "legalPerson": {
+          "name": {
+            "nameIdentifier": [
+              {
+                "legalPersonName": "Exemple Échange SAS",
+                "legalPersonNameIdentifierType": "LEGL"
+              }
+            ]
+          },
+          "nationalIdentification": {
+            "nationalIdentifier": "852123456",
+            "nationalIdentifierType": "RAID",
+            "countryOfIssue": "FR",
+            "registrationAuthority": "RA000189"
+          },
+          "countryOfRegistration": "FR"
+        }
+      }
+    },
+    "payloadMetadata": {
+      "transliterationMethod": [
+        "othr"
+      ]
+    }
+  }
+}

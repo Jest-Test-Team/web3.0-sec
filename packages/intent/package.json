@@ -1,0 +1,58 @@
+{
+  "name": "ceg-intent",
+  "version": "0.1.0",
+  "description": "Transaction intent verifier for wallets and agents: EIP-712 hashing and validation, ERC-7730 clear-signing rendering and lint, calldata decoding (Safe, multicall), proxy resolution, simulation asset diffs, intent-vs-payload checks and signed approvals bound to the payload hash. Zero dependencies (Rust core as embedded WASM).",
+  "keywords": [
+    "ethereum",
+    "eip-712",
+    "erc-7730",
+    "clear-signing",
+    "blind-signing",
+    "wallet-security",
+    "transaction-simulation",
+    "calldata",
+    "mcp",
+    "chain-evidence-guard"
+  ],
+  "license": "Apache-2.0",
+  "author": "ChainEvidence Guard contributors",
+  "homepage": "https://github.com/Jest-Test-Team/web3.0-sec/tree/main/packages/intent#readme",
+  "bugs": "https://github.com/Jest-Test-Team/web3.0-sec/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jest-Test-Team/web3.0-sec.git",
+    "directory": "packages/intent"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "ceg-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ceg-intent-js": "./dist/bin/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/_generated/module.wasm.js.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepack": "pnpm run build"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "caption": "Web3",
+  "description": "On-chain context for a finding produced by the ChainEvidence Guard SIEM connector.",
+  "extends": "object",
+  "name": "web3",
+  "attributes": {
+    "rule": { "requirement": "required" },
+    "chain": { "requirement": "recommended" },
+    "address": { "requirement": "recommended" },
+    "tx_hash": { "requirement": "optional" },
+    "block_number": { "requirement": "optional" },
+    "block_hash": { "requirement": "optional" },
+    "events": { "requirement": "required" },
+    "tags": { "requirement": "optional" },
+    "facts": { "requirement": "optional" },
+    "provenance": { "requirement": "optional" }
+  }
+}

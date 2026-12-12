@@ -72,3 +72,38 @@ Deviations and notes:
 - **Release workflows for E2, H5 and E3**, and MCP registry submission, are deferred to Phase 7 with the rest of the release automation. Nothing has been published.
 - **Before any real release:** a monitored author email for the n8n packages (currently a `.invalid` placeholder guarded by `prepublishOnly`), trusted-publisher setup, and the Go-proxy risk of the SHA-256 repository (see the distribution doc). These need your decision.
 - **N2 GitHub Action** stays in Phase 7, as planned.
+
+## Phase 3 — P1: E4, H3, H2, H8 (2026-12-12) ✅
+
+| Plan item | Status |
+|---|---|
+| E4 crypto-intel-collector: provider polling to normalized events | done: Go library + agent, `ceg collect` |
+| H3 SIEM connector: the 10 ref.txt rules; outputs OCSF, OpenTelemetry logs, CEF, Syslog (RFC 5424), webhook, JSON stream; SOC demo | done: built on E4; Grafana + OpenSearch compose demo; `ceg siem` |
+| H2 EIP-712 hashing and validation; ERC-7730 rendering, lint and scaffold; ABI decoding (Safe `execTransaction` and multicall nesting) | done in `ceg-intent` (Rust); EIP-712 spec vector reproduced |
+| H2 proxy resolution: EIP-1967 impl/admin/beacon, EIP-1822, OpenZeppelin legacy, Safe, EIP-1167, EIP-7702 | done: an I/O-free state machine with loop detection; tested against live anvil |
+| H2 simulation with asset diffs; intent vs payload comparison with REJECTED reasons; approval bound to the payload hash | done: `eth_simulateV1` or the `debug_traceCall` fallback; signed, TTL-limited approval records |
+| H2 bindings: crate + CLI, npm (WASM) + MCP tools, Go SDK + CLI, `ceg intent` | done (`ceg-intent`, npm `ceg-intent`, `go/intent`) |
+| H8 IVMS101 validation | done: JSON-pointer diagnostics; LEI mod 97, ISO 3166, NFC and invisible-character checks, dates, transfer-path integrity; PII redaction |
+| H8 jurisdiction rules, pre-transaction decisions, versioned compliance policies | done in `ceg-policy`:<br>• exact-decimal thresholds through an FX table<br>• per-jurisdiction data requirements<br>• unhosted-wallet ownership checks<br>• sunrise and protocol-interoperability checks<br>• fail-closed DSL rules<br>• lint, diff, select-by-date and Ed25519 signing for bundles<br>• hash-chained, signable, PII-free audit trail |
+| H8 Go SDK + HTTP service + CLI, `ceg travelrule` | done (`go/travelrule`):<br>• bearer auth; refuses to listen off loopback without tokens<br>• signature-enforced policy loading and atomic reload<br>• JSONL audit chain that refuses to open when broken<br>• the Rust and Go CLIs verify each other's signatures and audit chains |
+
+Verification:
+- 110 Rust tests, every Go module (11) under `-race`, 65 TS tests in 12 packages.
+- `make it` against anvil v1.10.1 passes: Rust anvil tests, and the Go `integration` tag (including the H8 TCP service test).
+- `cargo publish --dry-run --workspace` packages and verifies `ceg-intent` and `ceg-policy`.
+- No codegen or vendoring drift. `intent.wasm` and `travelrule.wasm` are built by the pinned Docker toolchain.
+
+Deviations and notes:
+- **H8 baseline policy is illustrative.** It summarizes the public rules of 7 jurisdictions plus the FATF R.16 fallback, marked "not legal advice". The FX table is static, and production deployments must supply their own.
+- **H8 VS Code feature (IVMS101 validation) and the H2 VS Code feature** come in Phase 7 with the extension, as planned. Both cores already expose the ops the extension needs.
+- **H8 and N5 share one IVMS101 validator.** N5 (Phase 5) will reuse `ceg-policy::ivms101` through the same WASM module.
+- **A built binary was committed by mistake.** `go/ceg/ceg` was accidentally included in two earlier commits. It is untracked in `5bed3bc` and now in `.gitignore`. It is still in history; ask if you want history rewritten.
+- **`.ignore/ref.txt` is no longer on disk.** The requirements for this phase came from the session transcript that captured it.
+- **Files in the working tree that this work did not create are left untouched and uncommitted:**
+  - `security-test/`
+  - `tests/{appium,cypress,playwright,robot-framework,squish}/`
+  - `.github/workflows/ci-sec-check.yml`
+  - `docs/defensive-ci.md`
+  - `schemas/fixtures/chain-event-transfer.json`
+  - local edits to `.github/workflows/ci.yml`
+- Nothing has been published.

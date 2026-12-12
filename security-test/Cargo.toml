@@ -1,0 +1,32 @@
+[package]
+name = "ceg-security-test"
+description = "Security test scaffold: SAST/SCA/Container/IaC/DAST demo base code (Rust)"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+rust-version = "1.85"
+
+# Standalone workspace (do not merge into the parent web3.0-sec workspace).
+[workspace]
+
+[dependencies]
+# Real, pinned-ish dependencies so SCA tools (cargo-audit, Snyk, Dependency-Check) have something to scan.
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+hmac = "0.12"
+base64 = "0.22"
+anyhow = "1"
+
+[dev-dependencies]
+# Exercise SCA on dev dependencies too.
+assert_cmd = "2"
+predicates = "3"
+
+[[bin]]
+name = "ceg-security-test"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

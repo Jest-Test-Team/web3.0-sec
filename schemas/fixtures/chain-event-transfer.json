@@ -1,0 +1,24 @@
+{
+  "spec_version": "ceg.event/1",
+  "id": "00000000000000000000000000000001",
+  "kind": "transfer",
+  "time": "2025-01-01T00:00:00Z",
+  "observed_at": "2025-01-01T00:00:01Z",
+  "source": "fixture",
+  "chain": "ethereum",
+  "subject": {
+    "chain": "ethereum",
+    "address": "0x0000000000000000000000000000000000000001"
+  },
+  "provenance": {
+    "provider": "fixture",
+    "method": "synthetic-transfer",
+    "retrieved_at": "2025-01-01T00:00:01Z"
+  },
+  "data": {
+    "from": "0x0000000000000000000000000000000000000001",
+    "to": "0x0000000000000000000000000000000000000002",
+    "asset": "ETH",
+    "amount": "1"
+  }
+}

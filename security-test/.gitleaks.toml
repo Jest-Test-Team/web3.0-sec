@@ -1,0 +1,15 @@
+[rules]
+  # Built-in rules are used by default; this file adds repo-specific allow/deny.
+
+[[rules]]
+id = "ceg-demo-token"
+description = "Detect the intentional demo placeholder token (SECURITY-DEMO)."
+regex = '''demo-placeholder-token-do-not-use-in-production'''
+secretGroup = 1
+
+[allowlist]
+  # Paths/files never flagged (no secrets here; keep empty unless needed)
+  paths:
+    - 'security-test/signing/provenance.md'
+  ids:
+    - 'ceg-demo-token'  # the demo token is intentionally present; warn only

@@ -1,0 +1,214 @@
+name: Defensive security checks
+
+on:
+  workflow_call:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  fixtures:
+    name: Offline fixture and scaffold checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - name: Set up Node.js syntax checker
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - name: Install JSON Schema validator
+        run: |
+          python3 -m venv "$RUNNER_TEMP/defensive-python"
+          "$RUNNER_TEMP/defensive-python/bin/python" -m pip --isolated --disable-pip-version-check \
+            install --only-binary=:all: --no-deps jsonschema==4.23.0 attrs==24.2.0 \
+            jsonschema-specifications==2024.10.1 referencing==0.35.1 rpds-py==0.22.3
+          "$RUNNER_TEMP/defensive-python/bin/python" -m pip --isolated --disable-pip-version-check check
+
+      - name: Fetch public SHA-256 repository without a checkout
+        env:
+          CHECK_REF: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$CHECK_REF" =~ ^[0-9a-f]{64}$ ]]
+          git init --quiet --bare --template= --object-format=sha256 "$RUNNER_TEMP/defensive.git"
+          git -C "$RUNNER_TEMP/defensive.git" fetch --quiet --no-tags --depth=1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$CHECK_REF" >/dev/null 2>&1 || {
+            echo 'Could not fetch the public SHA-256 revision.'
+            exit 1
+          }
+
+      - name: Validate schemas, fixtures and scaffold syntax
+        id: validate
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$RUNNER_TEMP/defensive-python/bin/python" -I - defensive.git FETCH_HEAD <<'PY'
+          import csv
+          import io
+          import json
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+          from tempfile import TemporaryDirectory
+
+          from jsonschema import Draft202012Validator
+          from referencing import Registry, Resource
+
+          git = ["git", "-C", sys.argv[1]]
+          revision = sys.argv[2]
+          schema_base = "https://github.com/Jest-Test-Team/web3.0-sec/"
+          dialect = "https://json-schema.org/draft/2020-12/schema"
+
+          def capture(command, **kwargs):
+              return subprocess.check_output(command, stderr=subprocess.DEVNULL, **kwargs)
+
+          blobs = {}
+          for entry in capture(git + ["ls-tree", "-rz", revision, "--", "schemas", "tests"]).split(b"\0"):
+              if entry:
+                  metadata, name = entry.split(b"\t", 1)
+                  mode, _, object_id = metadata.split()
+                  blobs[name.decode("utf-8", errors="surrogateescape")] = (mode, object_id.decode("ascii"))
+
+          def source(path):
+              mode, object_id = blobs[path]
+              if mode != b"100644" or not re.fullmatch(r"[0-9a-f]{64}", object_id):
+                  raise ValueError("expected regular, non-executable file")
+              if int(capture(git + ["cat-file", "-s", object_id])) > 2 * 1024 * 1024:
+                  raise ValueError("file exceeds check size limit")
+              return capture(git + ["cat-file", "blob", object_id]).decode("utf-8")
+
+          def unique_keys(pairs):
+              result = dict(pairs)
+              if len(result) != len(pairs):
+                  raise ValueError("duplicate JSON property")
+              return result
+
+          def invalid_constant(_):
+              raise ValueError("non-JSON numeric constant")
+
+          def document(path):
+              return json.loads(source(path), object_pairs_hook=unique_keys, parse_constant=invalid_constant)
+
+          def check_schemas():
+              schema_paths = sorted(p for p in blobs if p.startswith("schemas/") and p.endswith(".schema.json"))
+              # Registry has no remote retriever. Relative references resolve to checked Git blobs.
+              registry = Registry()
+              schema_documents = {}
+              for path in schema_paths:
+                  schema = document(path)
+                  if schema.get("$schema") != dialect or schema.get("$id", schema_base + path) != schema_base + path:
+                      raise ValueError("unexpected schema dialect or identifier")
+                  Draft202012Validator.check_schema(schema)
+                  # Give schemas without their own ID the same base URI during resolution.
+                  schema_documents[path] = {**schema, "$id": schema_base + path}
+                  registry = registry.with_resource(schema_base + path, Resource.from_contents(schema_documents[path]))
+
+              fixture_schemas = {
+                  "address-other-chain": "common/address",
+                  "chain-event-transfer": "events/chain-event",
+                  **{name: f"common/{name}" for name in
+                     ("decision", "fund-flow", "risk-assessment", "sanctions-screening", "tx-behavior")},
+              }
+              expected = {f"schemas/fixtures/{name}.json" for name in fixture_schemas}
+              actual = {p for p in blobs if p.startswith("schemas/fixtures/") and p.endswith(".json")}
+              if actual != expected:
+                  raise ValueError("fixture coverage differs from the schema mapping")
+
+              validators = {}
+              fixtures = {}
+              for name, schema in fixture_schemas.items():
+                  validators[name] = Draft202012Validator(schema_documents[f"schemas/{schema}.schema.json"],
+                                                        registry=registry)
+                  fixtures[name] = document(f"schemas/fixtures/{name}.json")
+                  validators[name].validate(fixtures[name])
+
+              event = fixtures["chain-event-transfer"]
+              regressions = [
+                  ("decision", {**fixtures["decision"], "verdict": "unknown"}),
+                  ("chain-event-transfer", {**event, "data": {k: v for k, v in event["data"].items() if k != "amount"}}),
+                  ("chain-event-transfer", {**event, "subject": {"chain": "ethereum"}}),
+                  ("chain-event-transfer", {**event, "provenance": {"provider": "fixture"}}),
+              ]
+              if any(validators[name].is_valid(case) for name, case in regressions):
+                  raise ValueError("schema accepted an invalid synthetic fixture")
+              return f"{len(schema_documents)} schemas, {len(fixtures)} valid fixtures and {len(regressions)} rejection cases"
+
+          def check_javascript(paths, suffix):
+              with TemporaryDirectory() as directory:
+                  sample = Path(directory) / f"input{suffix}"
+                  for path in paths:
+                      sample.write_text(source(path), encoding="utf-8")
+                      subprocess.run(["node", "--check", sample], check=True,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+              return f"parsed {len(paths)} source files"
+
+          def check_squish(paths):
+              compile(source(paths[0]), "<squish>", "exec")
+              reader = csv.reader(io.StringIO(source(paths[1])), delimiter="\t", strict=True)
+              if next(reader) != ["case_id", "title", "expected_status"]:
+                  raise ValueError("incorrect case header")
+              seen = set()
+              for case_id, title, status in reader:
+                  if (not re.fullmatch(r"C[1-9][0-9]*", case_id) or case_id in seen
+                          or not title.strip() or not re.fullmatch(r"[1-5][0-9]{2}", status)):
+                      raise ValueError("invalid case row")
+                  seen.add(case_id)
+              if not seen:
+                  raise ValueError("empty case catalogue")
+              return f"Python parsed and {len(seen)} TSV cases checked"
+
+          groups = [
+              ("Playwright syntax", ["tests/playwright/playwright.config.ts", "tests/playwright/tests/evidence.spec.ts"], ".mts"),
+              ("Cypress syntax", ["tests/cypress/cypress.config.js", "tests/cypress/e2e/evidence.cy.js"], ".cjs"),
+              ("Appium syntax", ["tests/appium/tests/wallet_attestation.spec.js"], ".cjs"),
+              ("Squish syntax and catalogue", ["tests/squish/suites/chain_evidence/test.py",
+                                               "tests/squish/suites/chain_evidence/data/cases.tsv"], None),
+          ]
+
+          def run(label, check):
+              try:
+                  print(f"- {label} — PASS ({check()})")
+                  return True
+              except Exception:
+                  # Parser errors may contain untrusted source or fixture values.
+                  print(f"- {label} — FAIL")
+                  return False
+
+          ok = run("Schema and fixture contracts", check_schemas)
+          for label, paths, suffix in groups:
+              if not any(path in blobs for path in paths):
+                  print(f"- {label} — SKIP (scaffold absent from revision)")
+                  continue
+              if suffix is not None:
+                  ok &= run(label, lambda: check_javascript(paths, suffix))
+              else:
+                  ok &= run(label, lambda: check_squish(paths))
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Record coverage and outcome
+        if: ${{ always() }}
+        env:
+          VALIDATION: ${{ steps.validate.outcome }}
+        run: |
+          {
+            echo '## Defensive security checks'
+            case "$VALIDATION" in
+              success) echo '- Offline validation passed. See the validation step for per-group status.' ;;
+              failure) echo '- Offline validation failed. See the validation step for the affected group.' ;;
+              *) echo '- Offline validation did not complete. See the prerequisite steps.' ;;
+            esac
+            echo '- Runtime coverage skipped for Robot Framework, Playwright, Cypress, Appium and Squish.'
+          } >> "$GITHUB_STEP_SUMMARY"

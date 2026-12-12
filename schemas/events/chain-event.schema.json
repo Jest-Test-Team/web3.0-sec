@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jest-Test-Team/web3.0-sec/schemas/events/chain-event.schema.json",
+  "title": "ChainEvent",
+  "description": "Normalized event emitted by crypto-intel-collector (spec ceg.event/1). The payload shape depends on kind; see go/intel-collector/collector/event.go.",
+  "type": "object",
+  "required": ["spec_version", "id", "kind", "time", "observed_at", "source", "data"],
+  "properties": {
+    "spec_version": { "const": "ceg.event/1" },
+    "id": { "type": "string", "pattern": "^[0-9a-f]{32}$", "description": "Stable ID: sha256(source, kind, key)[:16], hex." },
+    "kind": {
+      "enum": ["transfer", "balance", "approval", "contract.upgrade", "multisig.change", "stablecoin.freeze", "stablecoin.pause",
+        "stablecoin.supply", "block", "chain.reorg", "intel.risk", "intel.labels", "intel.sanctions", "custody.tx", "agent.spend"]
+    },
+    "time": { "type": "string", "format": "date-time" },
+    "observed_at": { "type": "string", "format": "date-time" },
+    "source": { "type": "string" },
+    "chain": { "type": "string" },
+    "subject": { "$ref": "../common/address.schema.json" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "block": {
+      "type": "object",
+      "required": ["number", "hash"],
+      "properties": { "number": { "type": "integer", "minimum": 0 }, "hash": { "type": "string" } },
+      "additionalProperties": false
+    },
+    "tx_hash": { "type": "string" },
+    "log_index": { "type": "integer", "minimum": 0 },
+    "provenance": { "$ref": "../common/source-provenance.schema.json" },
+    "data": { "type": "object" }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "transfer" } } }, "then": { "properties": { "data": { "required": ["from", "to", "asset", "amount"] } } } },
+    { "if": { "properties": { "kind": { "const": "balance" } } }, "then": { "properties": { "data": { "required": ["address", "asset", "balance"] } } } },
+    { "if": { "properties": { "kind": { "const": "approval" } } }, "then": { "properties": { "data": { "required": ["owner", "spender", "token", "unlimited"] } } } },
+    { "if": { "properties": { "kind": { "const": "contract.upgrade" } } }, "then": { "properties": { "data": { "required": ["proxy", "change", "new"] } } } },
+    { "if": { "properties": { "kind": { "const": "multisig.change" } } }, "then": { "properties": { "data": { "required": ["safe", "change"] } } } },
+    { "if": { "properties": { "kind": { "const": "stablecoin.freeze" } } }, "then": { "properties": { "data": { "required": ["token", "account", "action"] } } } },
+    { "if": { "properties": { "kind": { "const": "chain.reorg" } } }, "then": { "properties": { "data": { "required": ["depth", "fork_block", "old_head", "new_head"] } } } },
+    { "if": { "properties": { "kind": { "const": "custody.tx" } } }, "then": { "properties": { "data": { "required": ["tx_id", "wallet", "destination", "asset", "amount"] } } } },
+    { "if": { "properties": { "kind": { "const": "agent.spend" } } }, "then": { "properties": { "data": { "required": ["agent_id", "destination", "asset", "amount"] } } } }
+  ]
+}

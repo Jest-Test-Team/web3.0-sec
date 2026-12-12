@@ -1,0 +1,8 @@
+{
+  "caption": "Detection Finding",
+  "extends": "detection_finding",
+  "name": "detection_finding",
+  "attributes": {
+    "web3": { "group": "context", "requirement": "recommended" }
+  }
+}

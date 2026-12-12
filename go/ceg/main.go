@@ -7,6 +7,8 @@
 //	ceg evidence collect …      build a sealed evidence bundle from an EVM node
 //	ceg evidence verify b.json  verify a bundle offline
 //	ceg eval run -agent …       benchmark an AI investigation agent
+//	ceg collect -config c.json  normalized event stream from intel providers and chains
+//	ceg siem -demo -format cef  Web3 detections to SIEM formats
 package main
 
 import (
@@ -84,9 +86,13 @@ type module struct{ code, name, status, cmd string }
 var modules = []module{
 	{"E1", "crypto-intel-sdk", "available", "ceg intel"},
 	{"N1", "Verifiable Evidence Engine", "available", "ceg evidence"},
-	{"N6", "PQC Evidence Signing (classical)", "available", "ceg evidence keygen / ceg-sign"},
+	{"N6", "PQC Evidence Signing (ML-DSA-65 hybrid)", "available", "ceg sign / ceg-sign / ceg-sign-js"},
 	{"N2", "Crypto Investigation AI Eval", "available", "ceg eval"},
 	{"E2", "crypto-intel-mcp (MCP server)", "available", "npx crypto-intel-mcp"},
 	{"H5", "Blockchain Investigation MCP", "available", "npx crypto-investigation-mcp"},
 	{"E3", "n8n-nodes-crypto-intel", "available", "n8n community node"},
+	{"E4", "crypto-intel-collector", "available", "ceg collect / intel-collector"},
+	{"H3", "On-chain SIEM Connector", "available", "ceg siem / siem-connector"},
+	{"H2", "Transaction Intent Verifier", "available", "ceg intent / ceg-intent / intent-verifier"},
+	{"H8", "Travel Rule Policy Engine", "available", "ceg travelrule / ceg-policy / travelrule"},
 }
