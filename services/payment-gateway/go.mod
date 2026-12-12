@@ -3,10 +3,10 @@ module github.com/Jest-Test-Team/web3.0-sec/services/payment-gateway
 go 1.26.0
 
 require (
-	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.0
-	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.0
-	github.com/Jest-Test-Team/web3.0-sec/go/intent v0.1.0
-	github.com/Jest-Test-Team/web3.0-sec/go/signing v0.1.0
+	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.1
+	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.1
+	github.com/Jest-Test-Team/web3.0-sec/go/intent v0.1.1
+	github.com/Jest-Test-Team/web3.0-sec/go/signing v0.1.1
 	github.com/decred/dcrd/dcrec/secp256k1/v4 v4.4.1
 	github.com/descope/virtualwebauthn v1.0.5
 	github.com/go-webauthn/webauthn v0.18.2
@@ -16,7 +16,7 @@ require (
 )
 
 require (
-	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.0 // indirect
+	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.1 // indirect
 	github.com/fxamacker/cbor/v2 v2.9.4 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/go-webauthn/x v0.3.1 // indirect

@@ -3,16 +3,16 @@ module github.com/Jest-Test-Team/web3.0-sec/go/custody-chaos
 go 1.26.0
 
 require (
-	github.com/Jest-Test-Team/web3.0-sec/go/intent v0.1.0
-	github.com/Jest-Test-Team/web3.0-sec/go/signing v0.1.0
-	github.com/Jest-Test-Team/web3.0-sec/services/payment-gateway v0.1.0
+	github.com/Jest-Test-Team/web3.0-sec/go/intent v0.1.1
+	github.com/Jest-Test-Team/web3.0-sec/go/signing v0.1.1
+	github.com/Jest-Test-Team/web3.0-sec/services/payment-gateway v0.1.1
 	go.yaml.in/yaml/v3 v3.0.5
 )
 
 require (
-	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.0 // indirect
-	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.0 // indirect
-	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.0 // indirect
+	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.1 // indirect
+	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.1 // indirect
+	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.1 // indirect
 	github.com/decred/dcrd/dcrec/secp256k1/v4 v4.4.1 // indirect
 	github.com/fxamacker/cbor/v2 v2.9.4 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
