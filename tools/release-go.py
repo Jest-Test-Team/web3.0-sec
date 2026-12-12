@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Verify Go modules with disposable tags and publish the real refs atomically."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from difflib import unified_diff
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+REPO = "github.com/Jest-Test-Team/web3.0-sec"
+REMOTE = f"https://{REPO}.git"
+PROXY = "https://proxy.golang.org"
+MODULES = (
+    "go/cegtypes", "go/wasmhost", "go/intel-sdk", "go/evidence", "go/intent",
+    "go/signing", "go/travelrule", "go/invest-eval", "go/invest-eval/anthropic",
+    "go/intel-collector", "agents/siem-connector", "go/ceg",
+)
+
+
+def run(*args, **kwargs):
+    return subprocess.run(args, check=True, **kwargs)
+
+
+def output(*args, **kwargs):
+    return run(*args, stdout=subprocess.PIPE, text=True, **kwargs).stdout.strip()
+
+
+def need(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def download(module, revision, env):
+    return json.loads(output("go", "mod", "download", "-json", f"{REPO}/{module}@{revision}", env=env))
+
+
+def public_probe(revision, sha=None):
+    with tempfile.TemporaryDirectory() as scratch, ThreadPoolExecutor(max_workers=4) as workers:
+        env = {
+            **os.environ, "GOWORK": "off", "GOFLAGS": "", "GOPRIVATE": "",
+            "GONOPROXY": "none", "GONOSUMDB": "none", "GOSUMDB": "sum.golang.org",
+        }
+
+        def probe(module):
+            direct = download(module, revision, {**env, "GOMODCACHE": f"{scratch}/direct", "GOPROXY": "direct"})
+            proxy = download(module, revision, {**env, "GOMODCACHE": f"{scratch}/proxy", "GOPROXY": PROXY})
+            need(direct["Origin"]["Hash"] == (sha or revision)
+                 and direct["Origin"]["Subdir"] == module, f"{module}: unexpected direct source")
+            if sha:
+                need(direct["Version"] == revision and direct["Origin"].get("Ref") == f"refs/tags/{module}/{revision}",
+                     f"{module}: direct download did not resolve the expected release tag")
+            need(direct["Version"] == proxy["Version"] and direct["Sum"] == proxy["Sum"]
+                 and direct["GoModSum"] == proxy["GoModSum"], f"{module}: direct and public proxy disagree")
+            print(f"{module}: direct and public proxy agree on {proxy['Version']}", flush=True)
+
+        for _ in workers.map(probe, MODULES):
+            pass
+
+
+def verify(version, sha, refs):
+    with tempfile.TemporaryDirectory() as scratch:
+        scratch = Path(scratch)
+        bare = scratch / "release.git"
+        source = scratch / "source"
+        run("git", "clone", "--quiet", "--shared", "--bare", ".", str(bare))
+        run("git", "clone", "--quiet", "--shared", "--no-checkout", ".", str(source))
+        run("git", "-C", str(source), "checkout", "--quiet", "--detach", sha)
+        run("git", "-C", str(bare), "update-ref", "--stdin", text=True,
+            input="".join(f"update {ref} {sha}\n" for ref in refs))
+        env = {
+            **os.environ, "GOWORK": "off", "GOFLAGS": "", "GOPRIVATE": "",
+            "GONOPROXY": REPO, "GONOSUMDB": REPO, "GOPROXY": PROXY,
+            "GOMODCACHE": str(scratch / "modules"), "GIT_ALLOW_PROTOCOL": "file:https",
+            "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": f"url.{bare.as_uri()}.insteadOf",
+            "GIT_CONFIG_VALUE_0": f"https://{REPO}", "GIT_TERMINAL_PROMPT": "0",
+        }
+        changed = []
+        for module in MODULES:
+            cwd = source / module
+            original_mod = (cwd / "go.mod").read_bytes()
+            manifest = json.loads(output("go", "mod", "edit", "-json", cwd=cwd, env=env))
+            need(manifest["Module"]["Path"] == f"{REPO}/{module}" and not manifest.get("Replace")
+                 and not manifest.get("Exclude"), f"{module}: review module path, replacements or exclusions")
+            for dependency in manifest.get("Require") or []:
+                path = dependency["Path"]
+                if path.startswith(f"{REPO}/"):
+                    need(path.removeprefix(f"{REPO}/") in MODULES[:MODULES.index(module)]
+                         and dependency["Version"] == version, f"{module}: unexpected sibling requirement {dependency}")
+            print(f"Verifying {module}@{version}", flush=True)
+            packed = download(module, version, env)
+            need(packed["Version"] == version and packed["Origin"]["Hash"] == sha
+                 and packed["Origin"].get("Ref") == f"refs/tags/{module}/{version}",
+                 f"{module}: wrong synthetic tag or source: {packed['Origin']}")
+            run("go", "test", "-mod=mod", "./...", cwd=cwd, env=env)
+            updated_mod = (cwd / "go.mod").read_bytes()
+            if updated_mod != original_mod:
+                changed.append(module)
+                print("".join(unified_diff(
+                    original_mod.decode().splitlines(keepends=True), updated_mod.decode().splitlines(keepends=True),
+                    f"{module}/go.mod", f"{module}/go.mod (standalone)",
+                )), flush=True)
+
+            # A separate consumer builds the downloaded module rather than the checkout.
+            consumer = scratch / "consumer" / module
+            consumer.mkdir(parents=True)
+            (consumer / "go.mod").write_text(f"module release-consumer.invalid/check\n\ngo 1.27.1\n\n"
+                                             f"require {REPO}/{module} {version}\n")
+            run("go", "build", "-mod=mod", f"{REPO}/{module}/...", cwd=consumer, env=env)
+        need(not changed, f"Standalone tests require go.mod updates in: {', '.join(changed)}")
+
+
+def publish(version, sha, refs):
+    public_probe(sha)
+    remote = output("git", "-c", "protocol.version=2", "ls-remote", REMOTE, "HEAD", *refs)
+    seen = {ref: value for value, ref in (line.split() for line in remote.splitlines())}
+    need(re.fullmatch(r"[0-9a-f]{64}", seen.get("HEAD", "")), "Remote did not advertise a SHA-256 HEAD")
+    existing = {ref: seen[ref] for ref in refs if ref in seen}
+    if existing:
+        need(existing == dict.fromkeys(refs, sha), "Go tag set is mixed or points to a different commit. Reconcile manually.")
+        print("All Go tags already point at the release commit.", flush=True)
+    else:
+        leases = [f"--force-with-lease={ref}:" for ref in refs]
+        refspecs = [f"{sha}:{ref}" for ref in refs]
+        git = ("git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential")
+        run(*git, "push", "--dry-run", "--atomic", *leases, REMOTE, *refspecs)
+        run(*git, "push", "--atomic", *leases, REMOTE, *refspecs)
+    public_probe(version, sha)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=("verify", "probe", "publish"))
+    parser.add_argument("version")
+    parser.add_argument("sha")
+    args = parser.parse_args()
+    need(re.fullmatch(r"v[01]\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", args.version),
+         "Use v0.MINOR.PATCH or v1.MINOR.PATCH for the existing unsuffixed modules")
+    need(re.fullmatch(r"[0-9a-f]{64}", args.sha), "Supply a full SHA-256 commit")
+    if args.command == "probe":
+        public_probe(args.sha)
+        return
+    need(output("git", "rev-parse", "--show-object-format") == "sha256"
+         and output("git", "rev-parse", "HEAD") == args.sha, "Release source is not the requested SHA-256 checkout")
+    refs = [f"refs/tags/{module}/{args.version}" for module in MODULES]
+    if args.command == "verify":
+        verify(args.version, args.sha, refs)
+    else:
+        need(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("GITHUB_SHA") == args.sha
+             and os.environ.get("GITHUB_REF") == "refs/heads/main" and os.environ.get("GITHUB_REPOSITORY") == REPO[11:]
+             and os.environ.get("GH_TOKEN"), "Go publication requires the approved GitHub-hosted release job")
+        publish(args.version, args.sha, refs)
+
+
+if __name__ == "__main__":
+    main()
