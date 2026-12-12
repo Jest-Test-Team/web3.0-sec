@@ -1,6 +1,6 @@
 {
   "name": "crypto-intel-sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Vendor-neutral crypto intelligence SDK: address risk, labels, sanctions, fund flow and behaviour across providers, with an API Credit Guard for AI agents. Zero dependencies.",
   "keywords": [
     "blockchain",

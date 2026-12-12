@@ -171,7 +171,7 @@ dependencies = [
 
 [[package]]
 name = "ceg-evidence"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ceg-jcs",
  "ceg-signing",
@@ -186,7 +186,7 @@ dependencies = [
 
 [[package]]
 name = "ceg-evidence-verifier"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "ceg-evidence",
@@ -206,7 +206,7 @@ dependencies = [
 
 [[package]]
 name = "ceg-intent"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ceg-jcs",
  "ceg-signing",
@@ -223,7 +223,7 @@ dependencies = [
 
 [[package]]
 name = "ceg-jcs"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ryu-js",
  "serde",
@@ -232,7 +232,7 @@ dependencies = [
 
 [[package]]
 name = "ceg-payment-client"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "serde",
@@ -243,7 +243,7 @@ dependencies = [
 
 [[package]]
 name = "ceg-policy"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ceg-jcs",
  "ceg-signing",
@@ -259,7 +259,7 @@ dependencies = [
 
 [[package]]
 name = "ceg-signing"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "ceg-jcs",
@@ -279,7 +279,7 @@ dependencies = [
 
 [[package]]
 name = "ceg-types"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "schemars",
  "serde",
@@ -288,7 +288,7 @@ dependencies = [
 
 [[package]]
 name = "ceg-wasm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "ceg-evidence",
@@ -307,7 +307,7 @@ dependencies = [
 
 [[package]]
 name = "ceg-wasm-abi"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ceg-types",
  "serde",
@@ -534,7 +534,7 @@ dependencies = [
 
 [[package]]
 name = "crypto-invest-eval"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ceg-jcs",
  "clap",

@@ -5,7 +5,7 @@ Use **Release packages** (`.github/workflows/release-packages.yml`) on `main` in
 ## Dispatch
 
 1. Commit and merge the intended release source. For npm, set the six source package versions to the release version and update the `workspace:^` requirements in the two MCP manifests. Regenerate `pnpm-lock.yaml` with pnpm 9.10.0 and review it. For Rust, set the workspace version and the version on each reviewed local crate dependency, including the workspace’s `ceg-types` dependency. Regenerate and review `Cargo.lock`. For Go, set the version on each repository-local dependency in the selected `go.mod` files and update the matching versions in `go.work`. Keep published `go.mod` files free of workspace-only replacements and exclusions. None of these steps changes what the existing N2 publisher targets.
-2. Dispatch the workflow. It releases the commit GitHub resolved for the dispatched ref (`github.sha`), and every job of the run fetches and verifies that same commit, so there is no commit input. Run each requested channel separately, first with `publish=false`. Replace `npm` with `rust` or `go` and use the version actually recorded in the manifests (currently `0.1.0`). A dry run (`publish=false`) may be dispatched from another branch to test changes. `publish=true` is accepted only on `main`.
+2. Dispatch the workflow. It releases the commit GitHub resolved for the dispatched ref (`github.sha`), and every job of the run fetches and verifies that same commit, so there is no commit input. Run each requested channel separately, first with `publish=false`. Replace `npm` with `rust` or `go` and use the version actually recorded in the manifests (currently `0.1.1`). A dry run (`publish=false`) may be dispatched from another branch to test changes. `publish=true` is accepted only on `main`.
 
    ```sh
    gh workflow run release-packages.yml -R Jest-Test-Team/web3.0-sec --ref main \
@@ -55,9 +55,9 @@ See [npm organization-scoped public packages](https://docs.npmjs.com/creating-an
 
 ## crates.io
 
-The selected publishing order is `ceg-types`, `ceg-wasm-abi`, `ceg-signing`, `ceg-evidence`, `ceg-evidence-verifier`, `ceg-intent`, `ceg-policy`. `ceg-wasm-abi` needs `ceg-types`. `ceg-signing` needs `ceg-jcs`. `ceg-evidence` and its verifier use `ceg-types`, `ceg-jcs` and `ceg-signing`, and the verifier also uses `ceg-evidence`. `ceg-intent` and `ceg-policy` use `ceg-jcs` and `ceg-signing`.
+The selected publishing order is `ceg-jcs`, `ceg-types`, `ceg-wasm-abi`, `ceg-signing`, `ceg-evidence`, `ceg-evidence-verifier`, `ceg-intent`, `ceg-policy`. `ceg-wasm-abi` needs `ceg-types`. `ceg-signing` needs `ceg-jcs`. `ceg-evidence` and its verifier use `ceg-types`, `ceg-jcs` and `ceg-signing`, and the verifier also uses `ceg-evidence`. `ceg-intent` and `ceg-policy` use `ceg-jcs` and `ceg-signing`.
 
-The existing N2 publisher owns `ceg-jcs` and `crypto-invest-eval`. This workflow includes `ceg-jcs` in Cargo's local package verification so dependents can build before registry bootstrap. A real run requires the exact, non-yanked `ceg-jcs` release version in the public sparse index with the same checksum as the verified local dependency. Coordinate it with the N2 maintainer before publishing any dependent crates. The existing N2 workflow also attempts to publish `ceg-jcs`, so coordinate the two release paths if it has already been bootstrapped manually. `ceg-wasm` is explicitly `publish = false`.
+The N2 publisher also releases `ceg-jcs`, together with `crypto-invest-eval`, and `ceg-jcs` has a trusted publisher for both workflows. This workflow packages and verifies `ceg-jcs` with the other crates and publishes it first when the release version is missing from the public sparse index. If the N2 workflow has already published that version, the release continues only if the version is not yanked and its checksum equals the verified local crate. A mismatch stops the run before any upload, so release a shared version from one commit through either path. `ceg-wasm` is explicitly `publish = false`.
 
 ### Rust bootstrap and publisher coordinates
 

@@ -298,13 +298,10 @@ def crate_plan(version, directory):
     for name in ("ceg-jcs", *CRATES):
         checksum = hashlib.sha256((directory / f"{name}-{version}.crate").read_bytes()).hexdigest()
         need(release["sha256"][name] == checksum, f"{name}: Rust artifact checksum mismatch")
-    prerequisite = crate_index("ceg-jcs", allow_missing=True)
-    need(prerequisite and version in prerequisite and not prerequisite[version]["yanked"],
-         f"Publish and verify ceg-jcs@{version} through its existing release owner first.")
-    need(prerequisite[version]["cksum"] == release["sha256"]["ceg-jcs"],
-         "The registry ceg-jcs crate differs from the verified local dependency.")
+    # ceg-jcs is shared with the N2 release path. Whichever workflow runs first publishes it; this one
+    # uploads it before its dependents, and a copy already on the registry must match the verified bytes.
     pending = []
-    for name in CRATES:
+    for name in ("ceg-jcs", *CRATES):
         records = crate_index(name, allow_missing=True)
         need(records is not None, f"{name}: registry has no crate record. Verify ownership and bootstrap first.")
         if version not in records:

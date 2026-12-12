@@ -1,6 +1,6 @@
 {
   "name": "crypto-investigation-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for blockchain investigations: cases, fund tracing, as-of label history and verifiable evidence bundles on top of read-only, budgeted crypto intelligence.",
   "keywords": [
     "mcp",
@@ -57,8 +57,8 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "ceg-evidence": "workspace:^0.1.0",
-    "crypto-intel-mcp": "workspace:^0.1.0",
-    "crypto-intel-sdk": "workspace:^0.1.0"
+    "ceg-evidence": "workspace:^0.1.1",
+    "crypto-intel-mcp": "workspace:^0.1.1",
+    "crypto-intel-sdk": "workspace:^0.1.1"
   }
 }

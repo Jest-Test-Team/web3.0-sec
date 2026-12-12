@@ -1,6 +1,6 @@
 {
   "name": "ceg-evidence",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Verifiable blockchain evidence bundles: Merkle-Patricia inclusion proofs, chain of custody, signatures, RFC 3161 timestamps, CASE/UCO export and an offline verifier. Zero dependencies (Rust core as embedded WASM).",
   "keywords": [
     "blockchain",

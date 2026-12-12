@@ -1,6 +1,6 @@
 {
   "name": "ceg-signing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Crypto-agile, post-quantum-ready signing for evidence, audit logs and releases: ML-DSA-65 (FIPS 204), an ML-DSA-65 + Ed25519 composite, Ed25519 and ECDSA P-256, with domain separation, trust policies, staged classical-to-post-quantum migration and signed file manifests. Zero dependencies (Rust core as embedded WASM).",
   "keywords": [
     "post-quantum",
