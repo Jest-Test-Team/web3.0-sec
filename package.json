@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.10.0",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "codegen": "cargo run -q -p ceg-types --bin ceg-gen-schemas -- schemas && node tools/gen-ts-types.ts",
     "build": "pnpm -r build",
@@ -14,5 +16,16 @@
     "@types/node": "^26.6.12",
     "json-schema-to-typescript": "^16.0.0",
     "typescript": "^7.0.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "css-what@<8.1.0": "^8.1.0",
+      "glob@>=9.0.0 <14.0.6": "^14.0.6",
+      "minimatch@>=7.0.0 <11.0.8": "^11.0.8",
+      "qs@>=6.7.0 <6.16.1": "^6.16.1",
+      "stream-json@<3.6.0": "^3.6.0",
+      "uuid@<11.1.1": "^11.1.1",
+      "@anthropic-ai/sdk>zod": "^4.6.6"
+    }
   }
 }

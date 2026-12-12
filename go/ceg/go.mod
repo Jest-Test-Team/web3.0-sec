@@ -1,6 +1,6 @@
 module github.com/Jest-Test-Team/web3.0-sec/go/ceg
 
-go 1.25.0
+go 1.26.0
 
 require (
 	github.com/Jest-Test-Team/web3.0-sec/agents/siem-connector v0.1.0
@@ -34,7 +34,7 @@ require (
 	go.opentelemetry.io/otel/metric v1.33.0 // indirect
 	go.opentelemetry.io/otel/trace v1.33.0 // indirect
 	go.yaml.in/yaml/v4 v4.0.0-rc.2 // indirect
-	golang.org/x/crypto v0.40.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/sync v0.16.0 // indirect
-	golang.org/x/sys v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
