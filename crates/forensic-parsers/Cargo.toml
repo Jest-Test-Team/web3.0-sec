@@ -1,0 +1,27 @@
+[package]
+name = "ceg-forensic"
+description = "Hardened forensic parsers for blockchain data: RLP, EVM typed transactions, ABI calldata and Bitcoin transactions, with explicit resource limits and no panics on any input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["forensics", "rlp", "ethereum", "bitcoin", "parser"]
+categories = ["cryptography::cryptocurrencies", "parser-implementations"]
+
+[features]
+default = ["cli"]
+cli = []
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+sha3 = "0.12"
+hex = "0.4"
+
+[[bin]]
+name = "ceg-parse"
+required-features = ["cli"]

@@ -115,6 +115,11 @@ func (t *Embedded) Validate(ctx context.Context, payload []byte) Verdict {
 	defer t.mu.Unlock()
 	start := time.Now()
 	var v Verdict
+	if !json.Valid(payload) { // not JSON at all: the request cannot even be encoded (HTTP: 400)
+		v.Rejected, v.Error = true, "invalid JSON"
+		v.Elapsed = time.Since(start).String()
+		return v
+	}
 	rep, err := t.e.ValidateIVMS101(ctx, payload, t.opts)
 	if err != nil {
 		t.classify(ctx, err, &v)
@@ -133,7 +138,11 @@ func (t *Embedded) Decide(ctx context.Context, transfer []byte) Verdict {
 	start := time.Now()
 	var v Verdict
 	var tr travelrule.Transfer
-	if err := json.Unmarshal(transfer, &tr); err != nil {
+	// Decode strictly, as the H8 service does: a silently dropped field (a typo such as
+	// "walet") could change the decision.
+	dec := json.NewDecoder(bytes.NewReader(transfer))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&tr); err != nil {
 		// The Go binding cannot even represent the input: a clean rejection by the client.
 		v.Rejected, v.Error = true, "decode: "+err.Error()
 		v.Elapsed = time.Since(start).String()
