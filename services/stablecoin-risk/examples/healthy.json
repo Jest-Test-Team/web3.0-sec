@@ -1,0 +1,27 @@
+{
+  "asset": "USDX",
+  "peg": {"currency": "USD", "target": "1"},
+  "at": "2026-12-01T12:00:00Z",
+  "decimals": 6,
+  "prices": [
+    {"source": "chainlink", "price": "0.9998", "at": "2026-12-01T11:59:00Z"},
+    {"source": "cex-vwap", "price": "1.0001", "at": "2026-12-01T11:59:30Z"},
+    {"source": "dex-twap", "price": "0.9996", "at": "2026-12-01T11:58:00Z"}
+  ],
+  "reserves": {
+    "total_usd": "1012000000",
+    "attested_at": "2026-11-20T00:00:00Z",
+    "attester": "Example Audit LLP",
+    "composition": [
+      {"type": "cash", "usd": "212000000"},
+      {"type": "tbill", "usd": "700000000"},
+      {"type": "repo", "usd": "100000000"}
+    ]
+  },
+  "supply": [
+    {"chain": "ethereum", "circulating": "800000000"},
+    {"chain": "tron", "circulating": "200000000"}
+  ],
+  "mints": [{"account": "0x1111111111111111111111111111111111111111", "amount": "5000000"}],
+  "burns": [{"account": "0x2222222222222222222222222222222222222222", "amount": "3000000"}]
+}

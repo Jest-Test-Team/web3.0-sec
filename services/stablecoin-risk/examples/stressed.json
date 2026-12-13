@@ -1,0 +1,27 @@
+{
+  "asset": "USDY",
+  "peg": {"currency": "USD", "target": "1"},
+  "at": "2026-12-01T12:00:00Z",
+  "decimals": 6,
+  "prices": [
+    {"source": "chainlink", "price": "0.9790", "at": "2026-12-01T11:59:00Z"},
+    {"source": "cex-vwap", "price": "0.9712", "at": "2026-12-01T11:59:30Z"},
+    {"source": "dex-twap", "price": "0.9655", "at": "2026-12-01T11:58:00Z"},
+    {"source": "old-feed", "price": "1.0000", "at": "2026-11-30T08:00:00Z"}
+  ],
+  "reserves": {
+    "total_usd": "480000000",
+    "attested_at": "2026-07-15T00:00:00Z",
+    "composition": [
+      {"type": "cash", "usd": "60000000"},
+      {"type": "commercial_paper", "usd": "220000000"},
+      {"type": "secured_loan", "usd": "200000000"}
+    ]
+  },
+  "supply": [{"chain": "ethereum", "circulating": "500000000"}],
+  "mints": [
+    {"account": "0x3333333333333333333333333333333333333333", "amount": "60000000"},
+    {"account": "0x4444444444444444444444444444444444444444", "amount": "1000000"}
+  ],
+  "redemptions_paused": true
+}
