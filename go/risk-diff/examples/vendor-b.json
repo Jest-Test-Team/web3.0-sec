@@ -1,0 +1,137 @@
+{
+ "version": "example-alt-1",
+ "description": "Example second provider for risk-diff: a stale vendor snapshot with deliberate disagreements.",
+ "entities": [
+  {
+   "tag": "sanctioned-entity",
+   "chain": "ethereum",
+   "address": "0x8e301e91e25068d91864f743fe650695b64133ca",
+   "score": 40,
+   "entity": "Example Sanctioned Org",
+   "labels": [],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "mixer-pool",
+   "chain": "ethereum",
+   "address": "0xd9b5df2f58db0ebfa799c8d6adb6702a7d96107c",
+   "score": 30,
+   "entity": "Example Mixer",
+   "labels": [
+    {
+     "name": "mixer",
+     "category": "mixing"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "phishing-drainer",
+   "chain": "ethereum",
+   "address": "0xe28a717b9a1f1bba93743b6f6ed48cf33d240fac",
+   "score": 88,
+   "entity": null,
+   "labels": [
+    {
+     "name": "phishing",
+     "category": "fraud"
+    },
+    {
+     "name": "drainer",
+     "category": "fraud"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": [
+    {
+     "code": "fan_in",
+     "severity": "high",
+     "description": "receives from many victims"
+    },
+    {
+     "code": "rapid_in_out",
+     "severity": "high",
+     "description": "forwards funds within minutes"
+    }
+   ]
+  },
+  {
+   "tag": "exchange-hot",
+   "chain": "ethereum",
+   "address": "0xccecf396f717dc50df7a21fd3d2553eb13573fdf",
+   "score": 8,
+   "entity": "Example Exchange",
+   "labels": [
+    {
+     "name": "exchange_hot_wallet",
+     "category": "exchange"
+    },
+    {
+     "name": "gambling",
+     "category": "gambling"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "exchange-deposit",
+   "chain": "ethereum",
+   "address": "0x2587e2c1557f0a16095bfef1e2d2d55d086c9792",
+   "score": 12,
+   "entity": "Example Exchange",
+   "labels": [
+    {
+     "name": "exchange_deposit",
+     "category": "exchange"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "bridge-router",
+   "chain": "ethereum",
+   "address": "0x0ae2d70321f88434bfb0eb7df0030df8796cfea5",
+   "score": 20,
+   "entity": "Example Bridge",
+   "labels": [
+    {
+     "name": "bridge",
+     "category": "defi"
+    }
+   ],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "victim-1",
+   "chain": "ethereum",
+   "address": "0x04ced88b823e17fc16f2a92edde104904c5cf63d",
+   "score": 0,
+   "entity": null,
+   "labels": [],
+   "sanctioned": false,
+   "behaviors": []
+  },
+  {
+   "tag": "peel-hop-1",
+   "chain": "ethereum",
+   "address": "0x9be924e9f7eb661641ba48317dbc05d790cff2c3",
+   "score": 61,
+   "entity": null,
+   "labels": [],
+   "sanctioned": false,
+   "behaviors": [
+    {
+     "code": "pass_through",
+     "severity": "medium",
+     "description": "balance stays near zero"
+    }
+   ]
+  }
+ ],
+ "flows": []
+}

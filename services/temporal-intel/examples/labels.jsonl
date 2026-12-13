@@ -1,0 +1,6 @@
+# Historical import (ingest -backfill keeps recorded_at). Address 0x…aaaa became a mixer
+# deposit on 2026-03-01, but analysts only learned about it on 2026-05-10.
+{"chain":"ethereum","address":"0x000000000000000000000000000000000000aaaa","name":"exchange-deposit","category":"exchange","entity":"ExampleEx","source":"analyst","valid_from":"2025-01-01T00:00:00Z","valid_to":"2026-03-01T00:00:00Z","recorded_at":"2025-01-02T00:00:00Z"}
+{"chain":"ethereum","address":"0x000000000000000000000000000000000000aaaa","name":"mixer-deposit","category":"mixer","source":"analyst","valid_from":"2026-03-01T00:00:00Z","recorded_at":"2026-05-10T00:00:00Z"}
+{"chain":"ethereum","address":"0x000000000000000000000000000000000000bbbb","name":"phishing","category":"scam","source":"feed-x","valid_from":"2026-02-01T00:00:00Z","recorded_at":"2026-02-02T00:00:00Z"}
+{"chain":"ethereum","address":"0x000000000000000000000000000000000000bbbb","name":"phishing","category":"scam","source":"feed-x","valid_from":"2026-02-01T00:00:00Z","recorded_at":"2026-04-01T00:00:00Z","retracted":true}

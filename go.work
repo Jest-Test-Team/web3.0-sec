@@ -11,10 +11,14 @@ use (
 	./go/intent
 	./go/invest-eval
 	./go/invest-eval/anthropic
+	./go/risk-diff
 	./go/signing
+	./go/timeline
 	./go/travelrule
 	./go/wasmhost
 	./services/payment-gateway
+	./services/stablecoin-risk
+	./services/temporal-intel
 )
 
 // Untagged sibling modules resolve locally; published go.mod files carry plain version requirements.
