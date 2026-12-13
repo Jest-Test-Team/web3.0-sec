@@ -24,3 +24,6 @@ reports/out/
 
 # built binaries
 /go/ceg/ceg
+*.local.env
+.local.env
+*.env.local

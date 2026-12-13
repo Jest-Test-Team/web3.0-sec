@@ -1,6 +1,7 @@
 go 1.27.1
 
 use (
+	./agents/crosschain-monitor
 	./agents/siem-connector
 	./go/ceg
 	./go/cegtypes
@@ -15,6 +16,7 @@ use (
 	./go/signing
 	./go/timeline
 	./go/travelrule
+	./go/travelrule-fuzzer
 	./go/wasmhost
 	./services/payment-gateway
 	./services/stablecoin-risk

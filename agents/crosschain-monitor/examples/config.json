@@ -1,0 +1,28 @@
+{
+  "sla": "30m",
+  "fee_tolerance": 0.01,
+  "large_transfer": {"USDC": "1000000"},
+  "poll_interval": "15s",
+  "confirmations": 2,
+  "sources": [
+    {
+      "name": "eth-lock", "chain": "ethereum", "rpc": "http://127.0.0.1:8545", "bridge": "examplebridge",
+      "contract": "0x5FbDB2315678afecb367f032d93F642f64180aa3", "kind": "lock", "token": "USDC", "decimals": 6,
+      "src_chain": "ethereum", "dst_chain": "arbitrum",
+      "event": "Locked(bytes32 indexed id, address indexed from, address to, uint256 amount)",
+      "fields": {"transfer_id": "id", "from": "from", "to": "to", "amount": "amount"}
+    },
+    {
+      "name": "arb-mint", "chain": "arbitrum", "rpc": "http://127.0.0.1:8546", "bridge": "examplebridge",
+      "contract": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512", "kind": "mint", "token": "USDC", "decimals": 6,
+      "event": "Minted(bytes32 indexed id, address indexed to, uint256 amount)",
+      "fields": {"transfer_id": "id", "to": "to", "amount": "amount"}
+    },
+    {
+      "name": "eth-guardians", "chain": "ethereum", "rpc": "http://127.0.0.1:8545", "bridge": "examplebridge",
+      "contract": "0x5FbDB2315678afecb367f032d93F642f64180aa3", "kind": "validator_change",
+      "event": "GuardianSetChanged(uint256 oldThreshold, uint256 newThreshold, uint256 guardians)",
+      "fields": {"old_threshold": "oldThreshold", "threshold": "newThreshold", "validators": "guardians"}
+    }
+  ]
+}
