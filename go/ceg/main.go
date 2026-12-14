@@ -9,6 +9,7 @@
 //	ceg eval run -agent …       benchmark an AI investigation agent
 //	ceg collect -config c.json  normalized event stream from intel providers and chains
 //	ceg siem -demo -format cef  Web3 detections to SIEM formats
+//	ceg modules                 every product, its status and its command
 package main
 
 import (
@@ -85,16 +86,25 @@ type module struct{ code, name, status, cmd string }
 // modules lists the portfolio; status flips to "available" as each module is wired in.
 var modules = []module{
 	{"E1", "crypto-intel-sdk", "available", "ceg intel"},
-	{"N1", "Verifiable Evidence Engine", "available", "ceg evidence"},
-	{"N6", "PQC Evidence Signing (ML-DSA-65 hybrid)", "available", "ceg sign / ceg-sign / ceg-sign-js"},
-	{"N2", "Crypto Investigation AI Eval", "available", "ceg eval"},
-	{"E2", "crypto-intel-mcp (MCP server)", "available", "npx crypto-intel-mcp"},
-	{"H5", "Blockchain Investigation MCP", "available", "npx crypto-investigation-mcp"},
-	{"E3", "n8n-nodes-crypto-intel", "available", "n8n community node"},
+	{"E2", "crypto-intel-mcp (MCP server)", "available", "ceg mcp intel / npx @jef-ai/crypto-intel-mcp"},
+	{"E3", "n8n-nodes-crypto-intel", "available", "ceg n8n install|workflow"},
 	{"E4", "crypto-intel-collector", "available", "ceg collect / intel-collector"},
-	{"H3", "On-chain SIEM Connector", "available", "ceg siem / siem-connector"},
-	{"H2", "Transaction Intent Verifier", "available", "ceg intent / ceg-intent / intent-verifier"},
-	{"H8", "Travel Rule Policy Engine", "available", "ceg travelrule / ceg-policy / travelrule"},
-	{"H1", "Agent Payment Firewall (x402 / AP2)", "available", "ceg pay / payment-gateway / ceg-payment-firewall-mcp"},
+	{"N1", "Verifiable Evidence Engine", "available", "ceg evidence"},
+	{"N2", "Crypto Investigation AI Eval", "available", "ceg eval"},
 	{"N3", "Custody Chaos Engineering", "available", "ceg chaos / custody-chaos"},
+	{"N4", "Temporal Intelligence Engine", "available", "ceg temporal / temporal-intel"},
+	{"N5", "Travel Rule Conformance Fuzzer", "available", "ceg trfuzz / travelrule-fuzzer"},
+	{"N6", "PQC Evidence Signing (ML-DSA-65 hybrid)", "available", "ceg sign / ceg-sign / ceg-sign-js"},
+	{"N7", "Forensic Parser Security", "available", "ceg parse / ceg-parse / forensic"},
+	{"N8", "Wallet Runtime Attestation", "available", "ceg attest / runtime-attestation / ceg-attest"},
+	{"N9", "Forensic Timeline Correlator", "available", "ceg timeline / timeline"},
+	{"N10", "On-chain Risk Differential Testing", "available", "ceg riskdiff / risk-diff"},
+	{"H1", "Agent Payment Firewall (x402 / AP2)", "available", "ceg pay / payment-gateway / ceg-payment-firewall-mcp"},
+	{"H2", "Transaction Intent Verifier", "available", "ceg intent / ceg-intent / intent-verifier"},
+	{"H3", "On-chain SIEM Connector", "available", "ceg siem / siem-connector"},
+	{"H4", "Stablecoin Risk Engine", "available", "ceg stablecoin / stablecoin-risk"},
+	{"H5", "Blockchain Investigation MCP", "available", "ceg mcp investigation / npx @jef-ai/crypto-investigation-mcp"},
+	{"H6", "Cross-chain Risk Monitor", "available", "ceg crosschain / crosschain-monitor"},
+	{"H7", "Smart Contract Supply Chain Scanner", "available", "ceg supplychain / ceg-supply-chain / supplychain"},
+	{"H8", "Travel Rule Policy Engine", "available", "ceg travelrule / ceg-policy / travelrule"},
 }

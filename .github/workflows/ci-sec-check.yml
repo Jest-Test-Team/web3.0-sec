@@ -425,12 +425,12 @@ jobs:
           git fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           mkdir -p "$RUNNER_TEMP/reports" && chmod 0777 "$RUNNER_TEMP/reports"
-      - name: Checkov (deploy/, security-test/infra, security-test/docker)
+      - name: Checkov (deploy/, infro/, security-test/infra, security-test/docker)
         run: |
           set -euo pipefail
           docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/reports:/out" -w /src "$CHECKOV_IMAGE" \
             --config-file security-test/checkov.yaml \
-            -d deploy -d security-test/infra -d security-test/docker \
+            -d deploy -d infro -d security-test/infra -d security-test/docker \
             -o cli -o sarif --output-file-path console,/out/checkov.sarif --quiet --compact > "$RUNNER_TEMP/reports/checkov.txt"
           {
             echo '### IaC — Checkov'

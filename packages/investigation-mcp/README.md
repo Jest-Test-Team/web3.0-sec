@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # crypto-investigation-mcp
 
 An MCP server for **blockchain investigations**. An AI agent can open a case, trace funds, check what was known at a past time, write down its reasoning, and seal everything into a **verifiable evidence bundle** that anyone can check offline.
@@ -20,6 +22,8 @@ claude mcp add crypto-investigation -- npx -y crypto-investigation-mcp --cases-d
 ```
 
 Then follow [`examples/walkthrough.md`](examples/walkthrough.md). For Claude Desktop, see [`examples/claude-desktop.json`](examples/claude-desktop.json).
+It also runs from this repository's `ceg` CLI: `ceg mcp investigation …` starts the published
+`@jef-ai/crypto-investigation-mcp` with your arguments.
 
 ## Tools
 

@@ -1,0 +1,27 @@
+[package]
+name = "ceg-attest"
+description = "Wallet runtime attestation verifier: TPM 2.0 quote (TPMS_ATTEST) parsing, nonce and PCR digest checks, ECDSA P-256 signatures, event log replay and reference-value policies"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+readme = "README.md"
+keywords = ["tpm", "attestation", "remote-attestation", "wallet", "security"]
+categories = ["cryptography", "authentication"]
+
+[features]
+default = ["cli"]
+cli = []
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "alloc"] }
+sha2 = "0.11"
+hex = "0.4"
+
+[[bin]]
+name = "ceg-attest"
+required-features = ["cli"]

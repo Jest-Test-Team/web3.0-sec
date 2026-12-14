@@ -1,0 +1,18 @@
+{
+  "collector": {
+    "interval": "60s",
+    "state": "/data/collector-state.json",
+    "intel": {
+      "providers": ["ceghttp"],
+      "ops": ["risk_score", "labels", "sanctions"],
+      "watch": [
+        { "chain": "ethereum", "address": "0xd3dfe119538e4c935d507c6d9bb6a336af25f874", "tags": ["counterparty"] }
+      ]
+    }
+  },
+  "rules_state": "/data/rules-state.json",
+  "outputs": [
+    { "type": "jsonl", "path": "-", "format": "ocsf", "min_severity": "medium" },
+    { "type": "opensearch", "url": "http://opensearch:9200", "include_events": true, "template": true }
+  ]
+}

@@ -1,0 +1,20 @@
+# Plain-manifest deployment (no Helm):
+#   infro/scripts/k8s-secrets.sh ceg        # after `kubectl apply -f infro/k8s/namespace.yaml`
+#   kubectl apply -k infro/k8s
+# Point the images at your registry here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ceg
+resources:
+  - namespace.yaml
+  - ceg.yaml
+images:
+  - { name: ceg/intel-api, newName: ceg/intel-api, newTag: "0.1.2" }
+  - { name: ceg/intel-mcp, newName: ceg/intel-mcp, newTag: "0.1.2" }
+  - { name: ceg/investigation-mcp, newName: ceg/investigation-mcp, newTag: "0.1.2" }
+  - { name: ceg/temporal-intel, newName: ceg/temporal-intel, newTag: "0.1.2" }
+  - { name: ceg/stablecoin-risk, newName: ceg/stablecoin-risk, newTag: "0.1.2" }
+  - { name: ceg/travelrule, newName: ceg/travelrule, newTag: "0.1.2" }
+  - { name: ceg/payment-gateway, newName: ceg/payment-gateway, newTag: "0.1.2" }
+  - { name: ceg/runtime-attestation, newName: ceg/runtime-attestation, newTag: "0.1.2" }
+  - { name: ceg/ceg, newName: ceg/ceg, newTag: "0.1.2" }

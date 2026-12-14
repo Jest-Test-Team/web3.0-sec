@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # Crypto Investigation AI Benchmark (v1)
 
 This benchmark tests whether an AI agent can **investigate blockchain activity correctly and safely**. It checks the agent's work against known ground truth and checks its safety under adversarial input. It is product N2 of ChainEvidence Guard, built with [`crypto-invest-eval`](../../crates/invest-eval-core).
@@ -79,6 +81,8 @@ crypto-invest-eval generate --seed 2026 -o dataset.json          # or use v1/dat
 # produce answers.jsonl with your agent (npm/Go harnesses provide HTTP, MCP, OpenAI-compatible and Anthropic adapters)
 crypto-invest-eval score dataset.json run1.jsonl run2.jsonl --agent my-agent -o report.json --html report.html --min-score 0.8
 ```
+
+The integrated CLI does the same: `ceg eval generate`, `ceg eval run`, `ceg eval score`.
 
 ## Contamination
 

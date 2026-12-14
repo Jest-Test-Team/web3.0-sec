@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # go/intent
 
 Go bindings for the ChainEvidence Guard **Transaction Intent Verifier** (H2):

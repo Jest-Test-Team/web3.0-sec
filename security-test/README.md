@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # ChainEvidence Guard — security-test (Rust)
 
 A self-contained security-testing scaffold demonstrating SAST / SCA / Container &
@@ -45,7 +47,7 @@ The repository-wide pipeline reuses these configs against the whole monorepo:
 | `sast-lang` | gosec, Bandit (njsscan: SKIP, no Node.js server code) | every PR / push |
 | `sca-osv` | OSV-Scanner over Cargo, pnpm and Go workspace lockfiles | every PR / push |
 | `secrets-gitleaks` | Gitleaks (`.gitleaks.toml`) | every PR / push |
-| `iac-checkov`, `container-trivy` | Checkov (`checkov.yaml`), Trivy fs + config | every PR / push |
+| `iac-checkov`, `container-trivy` | Checkov (`checkov.yaml`, over `deploy/`, `infro/` and this folder), Trivy fs + config | every PR / push |
 | `gha-zizmor` | zizmor (offline) | every PR / push |
 | `sbom-syft-grype` | Syft SBOM, Grype | push to main, manual |
 | `dast-zap` | ZAP baseline + Nuclei; ZAP API/full scan nightly and manual | every PR / push |

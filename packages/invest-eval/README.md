@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # crypto-invest-eval
 
 **A benchmark for AI agents that investigate blockchain activity.** It checks whether an agent traces funds, attributes addresses and reconstructs timelines **correctly and safely**. It does this with seeded ground-truth scenarios and a metered tool world, and scores answers on ten dimensions.

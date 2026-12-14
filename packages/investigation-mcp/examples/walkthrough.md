@@ -1,3 +1,5 @@
+**English** | [繁體中文](walkthrough.zh-TW.md)
+
 # Walkthrough: phishing drainer (mock data, no API key)
 
 Prompt to an MCP client connected to `crypto-investigation-mcp`:

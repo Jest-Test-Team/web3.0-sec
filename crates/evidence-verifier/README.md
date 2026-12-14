@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # ceg-evidence-verifier
 
 An offline, deterministic verifier for `ceg-evidence/1` bundles, plus the `ceg-evidence` CLI. It is product N1 of ChainEvidence Guard.

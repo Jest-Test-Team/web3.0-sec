@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # ceg-evidence
 
 **Verifiable blockchain evidence bundles** for Node.js and browsers. It is product N1 of ChainEvidence Guard.

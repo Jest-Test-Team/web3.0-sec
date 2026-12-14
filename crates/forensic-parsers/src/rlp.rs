@@ -51,7 +51,10 @@ fn length(c: &mut Cursor, n: usize, at: usize) -> Result<usize> {
     }
     let mut v: usize = 0;
     for &x in b {
-        v = v.checked_mul(256).and_then(|v| v.checked_add(x as usize)).ok_or_else(|| ParseError::new("LENGTH_OVERFLOW", at, "length does not fit in usize"))?;
+        v = v
+            .checked_mul(256)
+            .and_then(|v| v.checked_add(x as usize))
+            .ok_or_else(|| ParseError::new("LENGTH_OVERFLOW", at, "length does not fit in usize"))?;
     }
     if v < 56 {
         return Err(ParseError::new("NON_CANONICAL_LENGTH", at, "long form used for a length below 56"));
@@ -98,7 +101,11 @@ fn list(c: &mut Cursor, l: &Limits, depth: usize, items: &mut usize, n: usize, a
     let mut out = Vec::new();
     while !inner.is_empty() {
         if out.len() >= l.max_items {
-            return Err(ParseError::new("TOO_MANY_ITEMS", base + inner.pos(), format!("list longer than {}", l.max_items)));
+            return Err(ParseError::new(
+                "TOO_MANY_ITEMS",
+                base + inner.pos(),
+                format!("list longer than {}", l.max_items),
+            ));
         }
         out.push(item(&mut inner, l, depth + 1, items).map_err(|mut e| {
             e.offset += base;
@@ -144,6 +151,7 @@ pub fn decode_json(data: &[u8], l: &Limits) -> Result<Value> {
 }
 
 #[cfg(test)]
+#[allow(clippy::indexing_slicing)]
 mod tests {
     use super::*;
     use crate::testutil::Rng;
@@ -155,7 +163,10 @@ mod tests {
     #[test]
     fn yellow_paper_examples() {
         assert_eq!(d("83646f67").ok(), Some(Item::Bytes(b"dog".to_vec())));
-        assert_eq!(d("c88363617483646f67").ok(), Some(Item::List(vec![Item::Bytes(b"cat".to_vec()), Item::Bytes(b"dog".to_vec())])));
+        assert_eq!(
+            d("c88363617483646f67").ok(),
+            Some(Item::List(vec![Item::Bytes(b"cat".to_vec()), Item::Bytes(b"dog".to_vec())]))
+        );
         assert_eq!(d("80").ok(), Some(Item::Bytes(vec![])));
         assert_eq!(d("c0").ok(), Some(Item::List(vec![])));
         assert_eq!(d("0f").ok(), Some(Item::Bytes(vec![15])));
@@ -170,7 +181,8 @@ mod tests {
         assert_eq!(d("b90000").err().map(|e| e.code), Some("NON_CANONICAL_LENGTH".into()));
         assert_eq!(d("8300").err().map(|e| e.code), Some("TRUNCATED".into()));
         assert_eq!(d("0000").err().map(|e| e.code), Some("TRAILING_BYTES".into()));
-        assert_eq!(d("bfffffffffffffffff").err().map(|e| e.code), Some("TRUNCATED".into()));
+        assert_eq!(d("bfffffffffffffffff").err().map(|e| e.code), Some("LENGTH_OVERFLOW".into()));
+        assert_eq!(d("bb7fffffff").err().map(|e| e.code), Some("TRUNCATED".into()));
     }
 
     #[test]

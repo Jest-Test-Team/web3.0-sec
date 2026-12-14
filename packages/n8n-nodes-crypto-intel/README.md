@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # n8n-nodes-crypto-intel
 
 An [n8n](https://n8n.io) community node for **crypto intelligence**: address risk, labels, sanctions screening, fund flow and behaviour. It also has a one-step **Screen** operation that returns an `allow` / `review` / `block` decision for KYT and compliance workflows.
@@ -6,7 +8,7 @@ It is part of [ChainEvidence Guard](../../README.md) and runs the same code as [
 
 ## Install
 
-In n8n: **Settings → Community Nodes → Install**, then enter `n8n-nodes-crypto-intel`. For self-hosted manual installs, see the [n8n docs](https://docs.n8n.io/integrations/community-nodes/installation/).
+In n8n: **Settings → Community Nodes → Install**, then enter `n8n-nodes-crypto-intel`. For self-hosted manual installs, see the [n8n docs](https://docs.n8n.io/integrations/community-nodes/installation/). From a checkout of this repository, `ceg n8n install` builds the node and installs it into `~/.n8n/nodes`, and `ceg n8n workflow` writes the example workflow.
 
 ## Quickstart (no API key)
 

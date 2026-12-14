@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # On-chain SIEM Connector (H3)
 
 Turns blockchain security events into findings a traditional SOC can **correlate, triage and act on**.
@@ -66,7 +68,8 @@ The demo agent replays the scripted incident every minute and sends it to three 
 - stdout, as CEF.
 
 Grafana shows the findings over time by severity, the findings per rule, the latest findings and the collected events by kind.
-The stack is for demos only: OpenSearch security is off and every port is bound to localhost.
+The stack is for demos only: OpenSearch security is off and every port is bound to localhost. For a deployment, use
+`--profile soc` in [`infro/`](../../infro/README.md).
 
 ## Tests
 `go test ./...` covers:

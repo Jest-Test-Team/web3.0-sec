@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # signing (Go): post-quantum-ready signing
 
 This is the Go SDK for ChainEvidence Guard's crypto-agile signing (N6). It supports:

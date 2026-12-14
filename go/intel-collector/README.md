@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # crypto-intel-collector (E4)
 
 A Go library and agent for SIEM, SOAR and SOC pipelines. It polls crypto intelligence providers and

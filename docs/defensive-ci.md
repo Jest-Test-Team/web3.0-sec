@@ -1,3 +1,5 @@
+**English** | [繁體中文](defensive-ci.zh-TW.md)
+
 # Defensive CI coverage
 
 ## Priorities

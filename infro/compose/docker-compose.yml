@@ -1,0 +1,314 @@
+# ChainEvidence Guard: self-hosted stack.
+#
+#   cd infro/compose
+#   scripts/init.sh                       # generate secrets/ and .env (once)
+#   docker compose up -d --build          # core profile
+#   docker compose --profile soc up -d    # + SIEM pipeline, OpenSearch, Grafana
+#   docker compose --profile chain up -d  # + local chains and the cross-chain monitor
+#   docker compose --profile tools run --rm ceg modules
+#
+# Only the Caddy gateway (and Grafana in the soc profile) publish ports, on 127.0.0.1 by default.
+# Every service runs as non-root with a read-only root filesystem, no Linux capabilities and
+# no-new-privileges. See ../README.md.
+name: ceg
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  tmpfs: ["/tmp:size=16m,mode=1777"]
+  networks: [backend]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+x-go-build: &go-build
+  context: ../..
+  dockerfile: infro/docker/go.Dockerfile
+
+x-intel-client: &intel-client
+  CEG_INTEL_PROVIDERS: ${CEG_INTEL_PROVIDERS:-ceghttp}
+  CEG_INTEL_URL: http://intel-api:8080
+  CEG_INTEL_API_KEY: ${CEG_INTEL_API_KEY:?run scripts/init.sh}
+
+services:
+  # ---------------------------------------------------------------- gateway
+  gateway:
+    <<: *hardened
+    image: caddy:2.10-alpine
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      CEG_DOMAIN: ${CEG_DOMAIN:-localhost}
+    volumes:
+      - ./config/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    ports:
+      - "${CEG_BIND:-127.0.0.1}:${CEG_HTTPS_PORT:-8443}:443"
+    networks: [backend, edge]
+    depends_on: [intel-api, temporal-intel, stablecoin-risk, travelrule, payment-gateway, runtime-attestation, intel-mcp, investigation-mcp]
+
+  # ---------------------------------------------------------------- data
+  postgres:
+    <<: *hardened
+    image: postgres:17-alpine
+    user: "70:70"
+    environment:
+      POSTGRES_USER: ceg
+      POSTGRES_DB: ceg
+      POSTGRES_PASSWORD: ${CEG_POSTGRES_PASSWORD:?run scripts/init.sh}
+    tmpfs: ["/tmp:size=16m", "/var/run/postgresql:size=1m,uid=70,gid=70"]
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ceg -d ceg"]
+      interval: 5s
+      retries: 30
+
+  # Installs signing keys with the owner and mode (0400) each service expects; file-based compose
+  # secrets keep the host file mode, and the payment gateway refuses group/world-readable keys.
+  keys-init:
+    image: busybox:1.37
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    network_mode: none
+    restart: "no"
+    command:
+      - sh
+      - -ec
+      - |
+        install -o 65532 -g 65532 -m 400 /in/pay_key /pay/pay_key
+        install -o 65532 -g 65532 -m 400 /in/pay_log_key.json /pay/pay_log_key.json
+        install -o 65532 -g 65532 -m 400 /in/evidence_key.json /evidence/evidence_key.json
+    volumes:
+      - ./secrets:/in:ro
+      - pay-keys:/pay
+      - evidence-keys:/evidence
+
+  # ---------------------------------------------------------------- core services
+  intel-api: # E1: crypto-intel-sdk HTTP API (mock providers; point consumers at real ones via CEG_INTEL_PROVIDERS)
+    <<: *hardened
+    build: { <<: *go-build, args: { CMD: ./go/intel-sdk/cmd/intel-mock } }
+    image: ${CEG_REGISTRY:-ceg}/intel-api:${CEG_TAG:-dev}
+    command: ["-addr", ":8080", "-api-key", "${CEG_INTEL_API_KEY:?run scripts/init.sh}"]
+
+  intel-mcp: # E2: crypto-intel-mcp over Streamable HTTP
+    <<: *hardened
+    build: { context: ../docker, dockerfile: node-mcp.Dockerfile, args: { PACKAGE: crypto-intel-mcp, VERSION: "${CEG_MCP_VERSION:-0.1.2}" } }
+    image: ${CEG_REGISTRY:-ceg}/intel-mcp:${CEG_MCP_VERSION:-0.1.2}
+    command: ["--http", "8787", "--host", "0.0.0.0", "--tokens", "/run/secrets/mcp_tokens", "--audit", "-"]
+    environment: { <<: *intel-client }
+    secrets: [mcp_tokens]
+    depends_on: [intel-api]
+
+  investigation-mcp: # H5: crypto-investigation-mcp, label history from N4
+    <<: *hardened
+    build: { context: ../docker, dockerfile: node-mcp.Dockerfile, args: { PACKAGE: crypto-investigation-mcp, VERSION: "${CEG_MCP_VERSION:-0.1.2}" } }
+    image: ${CEG_REGISTRY:-ceg}/investigation-mcp:${CEG_MCP_VERSION:-0.1.2}
+    command: ["--http", "8788", "--host", "0.0.0.0", "--tokens", "/run/secrets/mcp_tokens", "--audit", "-",
+              "--cases-dir", "/data/cases", "--key", "/run/keys/evidence_key.json"]
+    environment:
+      <<: *intel-client
+      CEG_TEMPORAL_URL: http://temporal-intel:8095
+      CEG_TEMPORAL_API_KEY: ${CEG_TEMPORAL_READ_KEYS:?run scripts/init.sh}
+    secrets: [mcp_tokens]
+    volumes: ["investigation-cases:/data", "evidence-keys:/run/keys:ro"]
+    depends_on:
+      keys-init: { condition: service_completed_successfully }
+      intel-api: { condition: service_started }
+      temporal-intel: { condition: service_started }
+
+  temporal-intel: # N4
+    <<: *hardened
+    build: { <<: *go-build, args: { CMD: ./services/temporal-intel/cmd/temporal-intel } }
+    image: ${CEG_REGISTRY:-ceg}/temporal-intel:${CEG_TAG:-dev}
+    command: ["serve", "-addr", "0.0.0.0:8095"]
+    environment:
+      CEG_TEMPORAL_DATABASE_URL: postgres://ceg:${CEG_POSTGRES_PASSWORD}@postgres:5432/ceg?sslmode=disable
+      CEG_TEMPORAL_READ_KEYS: ${CEG_TEMPORAL_READ_KEYS:?run scripts/init.sh}
+      CEG_TEMPORAL_WRITE_KEYS: ${CEG_TEMPORAL_WRITE_KEYS:?run scripts/init.sh}
+    networks: [backend, data]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  stablecoin-risk: # H4
+    <<: *hardened
+    build: { <<: *go-build, args: { CMD: ./services/stablecoin-risk/cmd/stablecoin-risk } }
+    image: ${CEG_REGISTRY:-ceg}/stablecoin-risk:${CEG_TAG:-dev}
+    command: ["serve", "-addr", "0.0.0.0:8096"]
+    environment:
+      CEG_STABLECOIN_API_KEYS: ${CEG_STABLECOIN_API_KEYS:?run scripts/init.sh}
+
+  travelrule: # H8
+    <<: *hardened
+    build: { <<: *go-build, args: { CMD: ./go/travelrule/cmd/travelrule } }
+    image: ${CEG_REGISTRY:-ceg}/travelrule:${CEG_TAG:-dev}
+    command: ["serve", "-config", "/config/travelrule.json"]
+    environment:
+      CEG_TRAVELRULE_TOKENS: ${CEG_TRAVELRULE_TOKENS:?run scripts/init.sh}
+    volumes:
+      - ./config/travelrule.json:/config/travelrule.json:ro
+      - travelrule-data:/data
+
+  payment-gateway: # H1
+    <<: *hardened
+    build: { <<: *go-build, args: { CMD: ./services/payment-gateway/cmd/payment-gateway } }
+    image: ${CEG_REGISTRY:-ceg}/payment-gateway:${CEG_TAG:-dev}
+    command: ["serve", "-config", "/config/payment-gateway.json"]
+    environment:
+      <<: *intel-client
+      CEG_PAY_POSTGRES_DSN: postgres://ceg:${CEG_POSTGRES_PASSWORD}@postgres:5432/ceg?sslmode=disable
+      CEG_PAYMENT_GATEWAY_TOKENS: ${CEG_PAYMENT_GATEWAY_TOKENS:?run scripts/init.sh}
+    volumes:
+      - ./config/payment-gateway.json:/config/payment-gateway.json:ro
+      - payment-data:/data
+      - pay-keys:/run/keys:ro
+    networks: [backend, data]
+    depends_on:
+      keys-init: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      intel-api: { condition: service_started }
+
+  runtime-attestation: # N8 verifier service
+    <<: *hardened
+    build: { <<: *go-build, args: { CMD: ./agents/runtime-attestation/cmd/runtime-attestation } }
+    image: ${CEG_REGISTRY:-ceg}/runtime-attestation:${CEG_TAG:-dev}
+    command: ["serve", "-addr", "0.0.0.0:8097", "-policy", "/config/attest-policy.json"]
+    environment:
+      CEG_ATTEST_API_KEYS: ${CEG_ATTEST_API_KEYS:?run scripts/init.sh}
+    volumes: ["./config/attest-policy.json:/config/attest-policy.json:ro"]
+
+  # ---------------------------------------------------------------- soc profile: E4 → H3 → OpenSearch / Grafana
+  intel-collector: # E4
+    <<: *hardened
+    profiles: [soc]
+    build: { <<: *go-build, args: { CMD: ./go/intel-collector/cmd/intel-collector } }
+    image: ${CEG_REGISTRY:-ceg}/intel-collector:${CEG_TAG:-dev}
+    command: ["-config", "/config/intel-collector.json"]
+    environment: { <<: *intel-client }
+    volumes:
+      - ./config/intel-collector.json:/config/intel-collector.json:ro
+      - collector-data:/data
+    depends_on: [intel-api]
+
+  siem-connector: # H3
+    <<: *hardened
+    profiles: [soc]
+    build: { <<: *go-build, args: { CMD: ./agents/siem-connector/cmd/siem-connector } }
+    image: ${CEG_REGISTRY:-ceg}/siem-connector:${CEG_TAG:-dev}
+    command: ["-config", "/config/siem-connector.json"]
+    environment: { <<: *intel-client }
+    volumes:
+      - ./config/siem-connector.json:/config/siem-connector.json:ro
+      - siem-data:/data
+    depends_on:
+      intel-api: { condition: service_started }
+      opensearch: { condition: service_healthy }
+
+  opensearch:
+    profiles: [soc]
+    image: opensearchproject/opensearch:2.19.2
+    environment:
+      discovery.type: single-node
+      # Security plugin off: OpenSearch is only reachable on the internal "backend" network.
+      # Enable it (and TLS) before exposing it anywhere.
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ulimits: { nofile: { soft: 65536, hard: 65536 } }
+    volumes: ["opensearch-data:/usr/share/opensearch/data"]
+    networks: [backend]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:9200/_cluster/health || exit 1"]
+      interval: 5s
+      retries: 60
+
+  grafana:
+    profiles: [soc]
+    image: grafana/grafana:12.0.2
+    environment:
+      GF_INSTALL_PLUGINS: grafana-opensearch-datasource
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/web3-soc.json
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    secrets: [grafana_admin_password]
+    volumes:
+      - ../../deploy/compose/soc-demo/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../../deploy/compose/soc-demo/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports: ["${CEG_BIND:-127.0.0.1}:${CEG_GRAFANA_PORT:-3000}:3000"]
+    networks: [backend, edge]
+    restart: unless-stopped
+    depends_on: { opensearch: { condition: service_healthy } }
+
+  # ---------------------------------------------------------------- chain profile: H6 against local chains
+  anvil-eth:
+    profiles: [chain]
+    image: ${FOUNDRY_IMAGE:-ghcr.io/foundry-rs/foundry:stable}
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--chain-id", "31337", "--block-time", "2"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=64m", "/home/foundry:size=64m,uid=1000,gid=1000"]
+    networks: [backend]
+
+  anvil-arb:
+    profiles: [chain]
+    image: ${FOUNDRY_IMAGE:-ghcr.io/foundry-rs/foundry:stable}
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--chain-id", "42161", "--block-time", "2"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=64m", "/home/foundry:size=64m,uid=1000,gid=1000"]
+    networks: [backend]
+
+  crosschain-monitor: # H6
+    <<: *hardened
+    profiles: [chain]
+    build: { <<: *go-build, args: { CMD: ./agents/crosschain-monitor/cmd/crosschain-monitor } }
+    image: ${CEG_REGISTRY:-ceg}/crosschain-monitor:${CEG_TAG:-dev}
+    command: ["watch", "-config", "/config/crosschain.json"]
+    volumes: ["./config/crosschain.json:/config/crosschain.json:ro"]
+    depends_on: [anvil-eth, anvil-arb]
+
+  # ---------------------------------------------------------------- tools profile: the ceg CLI
+  ceg:
+    <<: *hardened
+    profiles: [tools]
+    restart: "no"
+    build: { context: ../.., dockerfile: infro/docker/ceg.Dockerfile }
+    image: ${CEG_REGISTRY:-ceg}/ceg:${CEG_TAG:-dev}
+    environment: { <<: *intel-client }
+    volumes: ["./work:/work"]
+    networks: [backend]
+
+networks:
+  edge: {}
+  backend: {}
+  data:
+    internal: true
+
+volumes:
+  caddy-data: {}
+  caddy-config: {}
+  postgres-data: {}
+  investigation-cases: {}
+  travelrule-data: {}
+  payment-data: {}
+  collector-data: {}
+  siem-data: {}
+  opensearch-data: {}
+  grafana-data: {}
+  pay-keys: {}
+  evidence-keys: {}
+
+secrets:
+  mcp_tokens: { file: ./secrets/mcp_tokens.json }
+  grafana_admin_password: { file: ./secrets/grafana_admin_password }

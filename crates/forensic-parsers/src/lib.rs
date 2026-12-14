@@ -99,7 +99,8 @@ impl<'a> Cursor<'a> {
     }
     /// Reads n bytes or fails with TRUNCATED.
     pub fn take(&mut self, n: usize) -> Result<&'a [u8]> {
-        let end = self.pos.checked_add(n).ok_or_else(|| ParseError::new("LENGTH_OVERFLOW", self.pos, "length overflows"))?;
+        let end =
+            self.pos.checked_add(n).ok_or_else(|| ParseError::new("LENGTH_OVERFLOW", self.pos, "length overflows"))?;
         match self.data.get(self.pos..end) {
             Some(s) => {
                 self.pos = end;
@@ -197,6 +198,7 @@ pub(crate) mod testutil {
 }
 
 #[cfg(test)]
+#[allow(clippy::indexing_slicing)]
 mod tests {
     use super::*;
 
@@ -204,7 +206,10 @@ mod tests {
     fn decimal() {
         assert_eq!(be_to_decimal(&[]), "0");
         assert_eq!(be_to_decimal(&[0, 0, 1, 0]), "256");
-        assert_eq!(be_to_decimal(&[0xff; 32]), "115792089237316195423570985008687907853269984665640564039457584007913129639935");
+        assert_eq!(
+            be_to_decimal(&[0xff; 32]),
+            "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+        );
     }
 
     #[test]

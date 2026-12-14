@@ -6,16 +6,22 @@
 use ceg_types::{AbiError, RiskLevel};
 use ceg_wasm_abi::Registry;
 
+#[cfg(feature = "attest")]
+pub mod attest;
 #[cfg(feature = "eval")]
 pub mod eval;
 #[cfg(feature = "evidence")]
 pub mod evidence;
+#[cfg(feature = "forensic")]
+pub mod forensic;
 #[cfg(feature = "intent")]
 pub mod intent;
 #[cfg(feature = "policy")]
 pub mod policy;
 #[cfg(feature = "signing")]
 pub mod signing;
+#[cfg(feature = "supplychain")]
+pub mod supplychain;
 
 /// Operations available in every module.
 pub fn core_ops(r: Registry) -> Registry {
@@ -45,6 +51,18 @@ pub fn registry() -> Registry {
     #[cfg(feature = "policy")]
     {
         r = policy::ops(r);
+    }
+    #[cfg(feature = "forensic")]
+    {
+        r = forensic::ops(r);
+    }
+    #[cfg(feature = "attest")]
+    {
+        r = attest::ops(r);
+    }
+    #[cfg(feature = "supplychain")]
+    {
+        r = supplychain::ops(r);
     }
     r
 }

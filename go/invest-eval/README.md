@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # investeval (Go)
 
 This is the Go binding of **crypto-invest-eval**, a benchmark for AI agents that investigate blockchain activity. It is product N2 of [ChainEvidence Guard](https://github.com/Jest-Test-Team/web3.0-sec).

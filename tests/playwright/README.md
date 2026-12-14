@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # Playwright tests — ChainEvidence Guard
 
 End-to-end browser tests for any ChainEvidence Guard product with a web UI

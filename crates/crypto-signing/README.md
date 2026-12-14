@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # ceg-signing — PQC Evidence Signing SDK
 
 Crypto-agile signing for forensic evidence, audit logs, software releases and agent binaries.

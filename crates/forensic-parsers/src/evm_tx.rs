@@ -14,8 +14,8 @@ use serde_json::{Map, Value, json};
 
 /// secp256k1 group order n / 2, big-endian.
 const HALF_N: [u8; 32] = [
-    0x7f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x5d, 0x57, 0x6e, 0x73, 0x57, 0xa4, 0x50, 0x1d, 0xdf,
-    0xe9, 0x2f, 0x46, 0x68, 0x1b, 0x20, 0xa0,
+    0x7f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x5d, 0x57, 0x6e,
+    0x73, 0x57, 0xa4, 0x50, 0x1d, 0xdf, 0xe9, 0x2f, 0x46, 0x68, 0x1b, 0x20, 0xa0,
 ];
 
 struct Ctx {
@@ -27,7 +27,9 @@ fn field<'a>(xs: &'a [Item], i: usize, name: &str) -> Result<&'a Item> {
 }
 
 fn bytes<'a>(xs: &'a [Item], i: usize, name: &str) -> Result<&'a [u8]> {
-    field(xs, i, name)?.as_bytes().ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, format!("{name} must be a byte string")))
+    field(xs, i, name)?
+        .as_bytes()
+        .ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, format!("{name} must be a byte string")))
 }
 
 fn scalar(xs: &[Item], i: usize, name: &str) -> Result<Vec<u8>> {
@@ -92,18 +94,29 @@ fn signature(ctx: &mut Ctx, xs: &[Item], i: usize, legacy: bool) -> Result<Value
 }
 
 fn access_list(xs: &[Item], i: usize, l: &Limits) -> Result<Value> {
-    let list = field(xs, i, "access_list")?.as_list().ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, "access_list must be a list"))?;
+    let list = field(xs, i, "access_list")?
+        .as_list()
+        .ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, "access_list must be a list"))?;
     let mut out = Vec::new();
     for (n, e) in list.iter().enumerate() {
-        let pair = e.as_list().filter(|p| p.len() == 2).ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, format!("access_list[{n}] must be [address, keys]")))?;
+        let pair = e
+            .as_list()
+            .filter(|p| p.len() == 2)
+            .ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, format!("access_list[{n}] must be [address, keys]")))?;
         let addr = address(pair, 0, "access_list address", false)?;
-        let keys = pair.get(1).and_then(Item::as_list).ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, "storage keys must be a list"))?;
+        let keys = pair
+            .get(1)
+            .and_then(Item::as_list)
+            .ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, "storage keys must be a list"))?;
         if keys.len() > l.max_items {
             return Err(ParseError::new("TOO_MANY_ITEMS", 0, "too many storage keys"));
         }
         let mut ks = Vec::new();
         for k in keys {
-            let b = k.as_bytes().filter(|b| b.len() == 32).ok_or_else(|| ParseError::new("BAD_STORAGE_KEY", 0, "storage keys are 32 bytes"))?;
+            let b = k
+                .as_bytes()
+                .filter(|b| b.len() == 32)
+                .ok_or_else(|| ParseError::new("BAD_STORAGE_KEY", 0, "storage keys are 32 bytes"))?;
             ks.push(Value::String(hex0x(b)));
         }
         out.push(json!({"address": addr, "storage_keys": ks}));
@@ -129,6 +142,7 @@ fn expect_len(xs: &[Item], n: usize, kind: &str) -> Result<()> {
 }
 
 /// Parses a raw signed transaction.
+#[allow(clippy::needless_late_init)]
 pub fn parse(raw: &[u8], l: &Limits) -> Result<Value> {
     check_input(raw, l)?;
     let first = *raw.first().ok_or_else(|| ParseError::new("EMPTY", 0, "no bytes"))?;
@@ -149,7 +163,9 @@ pub fn parse(raw: &[u8], l: &Limits) -> Result<Value> {
         let v = small(xs, 6, "v")?;
         match v {
             27 | 28 => {
-                ctx.warnings.push(json!({"code": "NO_REPLAY_PROTECTION", "message": "pre-EIP-155 signature: valid on every chain"}));
+                ctx.warnings.push(
+                    json!({"code": "NO_REPLAY_PROTECTION", "message": "pre-EIP-155 signature: valid on every chain"}),
+                );
                 m.insert("chain_id".into(), Value::Null);
             }
             v if v >= 35 => {
@@ -169,7 +185,9 @@ pub fn parse(raw: &[u8], l: &Limits) -> Result<Value> {
             e.offset += 1;
             e
         })?;
-        let mut xs = it.as_list().ok_or_else(|| ParseError::new("WRONG_SHAPE", 1, "typed transaction payload must be a list"))?;
+        let mut xs = it
+            .as_list()
+            .ok_or_else(|| ParseError::new("WRONG_SHAPE", 1, "typed transaction payload must be a list"))?;
         let mut hashed: Vec<u8> = raw.to_vec();
         if first == 0x03 && xs.first().is_some_and(|x| x.as_list().is_some()) {
             // Network form: [tx_payload_body, blobs, commitments, proofs]; the hash covers the body only.
@@ -177,7 +195,11 @@ pub fn parse(raw: &[u8], l: &Limits) -> Result<Value> {
             let count = |i: usize| xs.get(i).and_then(Item::as_list).map(|v| v.len()).unwrap_or_default();
             m.insert("network_form".into(), json!({"blobs": count(1), "commitments": count(2), "proofs": count(3)}));
             if count(1) != count(2) || count(1) != count(3) {
-                return Err(ParseError::new("BLOB_SIDECAR_MISMATCH", 1, "blobs, commitments and proofs differ in count"));
+                return Err(ParseError::new(
+                    "BLOB_SIDECAR_MISMATCH",
+                    1,
+                    "blobs, commitments and proofs differ in count",
+                ));
             }
             let inner = xs.first().ok_or_else(|| ParseError::new("WRONG_SHAPE", 1, "missing body"))?;
             hashed = vec![0x03];
@@ -216,13 +238,18 @@ pub fn parse(raw: &[u8], l: &Limits) -> Result<Value> {
         let mut sig_at = i + 5;
         if first == 0x03 {
             m.insert("max_fee_per_blob_gas".into(), dec(xs, i + 5, "max_fee_per_blob_gas")?);
-            let hs = field(xs, i + 6, "blob_versioned_hashes")?.as_list().ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, "blob hashes must be a list"))?;
+            let hs = field(xs, i + 6, "blob_versioned_hashes")?
+                .as_list()
+                .ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, "blob hashes must be a list"))?;
             if hs.is_empty() {
                 return Err(ParseError::new("NO_BLOBS", 0, "a blob transaction needs at least one versioned hash"));
             }
             let mut out = Vec::new();
             for h in hs {
-                let b = h.as_bytes().filter(|b| b.len() == 32).ok_or_else(|| ParseError::new("BAD_BLOB_HASH", 0, "versioned hashes are 32 bytes"))?;
+                let b = h
+                    .as_bytes()
+                    .filter(|b| b.len() == 32)
+                    .ok_or_else(|| ParseError::new("BAD_BLOB_HASH", 0, "versioned hashes are 32 bytes"))?;
                 if b.first() != Some(&0x01) {
                     return Err(ParseError::new("BAD_BLOB_HASH", 0, "versioned hash must start with 0x01 (KZG)"));
                 }
@@ -232,13 +259,21 @@ pub fn parse(raw: &[u8], l: &Limits) -> Result<Value> {
             sig_at = i + 7;
         }
         if first == 0x04 {
-            let auths = field(xs, i + 5, "authorization_list")?.as_list().ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, "authorization_list must be a list"))?;
+            let auths = field(xs, i + 5, "authorization_list")?
+                .as_list()
+                .ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, "authorization_list must be a list"))?;
             if auths.is_empty() {
-                return Err(ParseError::new("EMPTY_AUTHORIZATION_LIST", 0, "a set-code transaction needs at least one authorization"));
+                return Err(ParseError::new(
+                    "EMPTY_AUTHORIZATION_LIST",
+                    0,
+                    "a set-code transaction needs at least one authorization",
+                ));
             }
             let mut out = Vec::new();
             for (n, a) in auths.iter().enumerate() {
-                let t = a.as_list().filter(|t| t.len() == 6).ok_or_else(|| ParseError::new("WRONG_SHAPE", 0, format!("authorization[{n}] must have 6 fields")))?;
+                let t = a.as_list().filter(|t| t.len() == 6).ok_or_else(|| {
+                    ParseError::new("WRONG_SHAPE", 0, format!("authorization[{n}] must have 6 fields"))
+                })?;
                 let cid = scalar(t, 0, "authorization chain_id")?;
                 if cid.is_empty() {
                     ctx.warnings.push(json!({"code": "AUTHORIZATION_ANY_CHAIN", "message": format!("authorization[{n}] has chain_id 0: valid on every chain")}));
@@ -259,7 +294,11 @@ pub fn parse(raw: &[u8], l: &Limits) -> Result<Value> {
         m.insert("signature".into(), signature(&mut ctx, xs, sig_at, false)?);
         hash = keccak256(&hashed);
     } else {
-        return Err(ParseError::new("NOT_A_TRANSACTION", 0, format!("first byte 0x{first:02x} is neither a type nor an RLP list")));
+        return Err(ParseError::new(
+            "NOT_A_TRANSACTION",
+            0,
+            format!("first byte 0x{first:02x} is neither a type nor an RLP list"),
+        ));
     }
     m.insert("hash".into(), Value::String(hex0x(&hash)));
     m.insert("size".into(), json!(raw.len()));
@@ -268,6 +307,7 @@ pub fn parse(raw: &[u8], l: &Limits) -> Result<Value> {
 }
 
 #[cfg(test)]
+#[allow(clippy::indexing_slicing)]
 mod tests {
     use super::*;
     use crate::testutil::Rng;
@@ -301,7 +341,20 @@ mod tests {
     }
 
     fn eip1559_fields() -> Vec<Item> {
-        vec![b(&[1]), b(&[]), b(&[1]), b(&[2]), b(&[0x52, 0x08]), b(&[0x11; 20]), b(&[1]), b(&[0xa9, 0x05, 0x9c, 0xbb]), Item::List(vec![]), b(&[1]), b(&[7; 32]), b(&[1])]
+        vec![
+            b(&[1]),
+            b(&[]),
+            b(&[1]),
+            b(&[2]),
+            b(&[0x52, 0x08]),
+            b(&[0x11; 20]),
+            b(&[1]),
+            b(&[0xa9, 0x05, 0x9c, 0xbb]),
+            Item::List(vec![]),
+            b(&[1]),
+            b(&[7; 32]),
+            b(&[1]),
+        ]
     }
 
     #[test]
@@ -324,7 +377,10 @@ mod tests {
         let mut f = eip1559_fields();
         f.pop();
         assert_eq!(parse(&typed(2, f), &Limits::default()).err().map(|e| e.code), Some("FIELD_COUNT".into()));
-        assert_eq!(parse(&typed(5, eip1559_fields()), &Limits::default()).err().map(|e| e.code), Some("UNKNOWN_TX_TYPE".into()));
+        assert_eq!(
+            parse(&typed(5, eip1559_fields()), &Limits::default()).err().map(|e| e.code),
+            Some("UNKNOWN_TX_TYPE".into())
+        );
     }
 
     #[test]
@@ -338,7 +394,10 @@ mod tests {
         assert_eq!(v["type"], "eip7702");
         assert_eq!(v["warnings"][0]["code"], "AUTHORIZATION_ANY_CHAIN");
         f[9] = Item::List(vec![]);
-        assert_eq!(parse(&typed(4, f.clone()), &Limits::default()).err().map(|e| e.code), Some("EMPTY_AUTHORIZATION_LIST".into()));
+        assert_eq!(
+            parse(&typed(4, f.clone()), &Limits::default()).err().map(|e| e.code),
+            Some("EMPTY_AUTHORIZATION_LIST".into())
+        );
         let mut g = eip1559_fields();
         g[5] = b(&[]);
         let sig = g.split_off(9);
@@ -357,11 +416,17 @@ mod tests {
         f.push(Item::List(vec![b(&h)]));
         f.extend(sig);
         let body = Item::List(f);
-        let canonical = typed(3, match &body {
-            Item::List(x) => x.clone(),
-            _ => vec![],
-        });
-        let wrapped = typed(3, vec![body, Item::List(vec![b(&[0; 8])]), Item::List(vec![b(&[0; 48])]), Item::List(vec![b(&[0; 48])])]);
+        let canonical = typed(
+            3,
+            match &body {
+                Item::List(x) => x.clone(),
+                _ => vec![],
+            },
+        );
+        let wrapped = typed(
+            3,
+            vec![body, Item::List(vec![b(&[0; 8])]), Item::List(vec![b(&[0; 48])]), Item::List(vec![b(&[0; 48])])],
+        );
         let a = parse(&canonical, &Limits::default()).unwrap_or_default();
         let w = parse(&wrapped, &Limits::default()).unwrap_or_default();
         assert_eq!(a["hash"], w["hash"], "network form hashes the body only");

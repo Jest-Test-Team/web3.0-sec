@@ -1,0 +1,5 @@
+{
+  "pcr": 16,
+  "base": "wallet",
+  "files": ["signer", "*.toml"]
+}

@@ -1,0 +1,211 @@
+{{- $root := . -}}
+{{- range $name, $svc := .Values.services }}
+{{- if $svc.enabled }}
+{{- $uid := 65532 }}
+{{- if $svc.config }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $root.Release.Name }}-{{ $name }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" $root | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+data:
+  {{- range $file, $content := $svc.config }}
+  {{ $file }}: {{ tpl $content $root | quote }}
+  {{- end }}
+{{- end }}
+{{- if and $svc.persistence $svc.persistence.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $root.Release.Name }}-{{ $name }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" $root | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ $svc.persistence.size }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $root.Release.Name }}-{{ $name }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" $root | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/component: {{ $svc.product | quote }}
+spec:
+  replicas: {{ default $root.Values.defaults.replicas $svc.replicas }}
+  {{- if and $svc.persistence $svc.persistence.enabled }}
+  strategy: { type: Recreate }
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "ceg.selector" (dict "root" $root "name" $name) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ceg.podLabels" $root | nindent 8 }}
+        {{- include "ceg.selector" (dict "root" $root "name" $name) | nindent 8 }}
+      annotations:
+        checksum/config: {{ toJson $svc.config | sha256sum | trunc 16 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with $root.Values.global.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ $uid }}
+        runAsGroup: {{ $uid }}
+        fsGroup: {{ $uid }}
+        seccompProfile: { type: RuntimeDefault }
+      {{- if $svc.keyFiles }}
+      initContainers:
+        # Secret volumes are root-owned and group-readable; services refuse such key files.
+        # Copy them into a memory-backed volume owned by the service user, mode 0400.
+        - name: install-keys
+          image: {{ $root.Values.keysInit.image }}
+          command: ["sh", "-ec", "for f in /in/*; do install -m 400 \"$f\" /run/keys/; done"]
+          securityContext:
+            {{- include "ceg.containerSecurity" . | nindent 12 }}
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 32Mi }
+          volumeMounts:
+            - { name: key-secret, mountPath: /in, readOnly: true }
+            - { name: key-files, mountPath: /run/keys }
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "ceg.image" (dict "root" $root "image" $svc.image) }}
+          imagePullPolicy: {{ $root.Values.global.pullPolicy }}
+          args: {{ toJson $svc.args }}
+          {{- if $svc.port }}
+          ports:
+            - name: http
+              containerPort: {{ $svc.port }}
+          {{- end }}
+          env:
+            - name: TMPDIR
+              value: /tmp
+            {{- if $svc.intelClient }}
+            {{- include "ceg.intelClientEnv" $root | nindent 12 }}
+            {{- end }}
+            {{- if $svc.database }}
+            {{- include "ceg.databaseEnv" (dict "root" $root "var" $svc.database) | nindent 12 }}
+            {{- end }}
+            {{- range $k, $v := $svc.env }}
+            - name: {{ $k }}
+              value: {{ tpl $v $root | quote }}
+            {{- end }}
+            {{- range $k, $key := $svc.secretEnv }}
+            - name: {{ $k }}
+              valueFrom: { secretKeyRef: { name: {{ include "ceg.secretName" $root }}, key: {{ $key }} } }
+            {{- end }}
+          securityContext:
+            {{- include "ceg.containerSecurity" . | nindent 12 }}
+          resources:
+            {{- toYaml (default $root.Values.defaults.resources $svc.resources) | nindent 12 }}
+          {{- if $svc.probe }}
+          {{- $probe := ternary (dict "tcpSocket" (dict "port" "http")) (dict "httpGet" (dict "path" $svc.probe.http "port" "http")) (hasKey $svc.probe "tcp") }}
+          readinessProbe:
+            {{- toYaml $probe | nindent 12 }}
+            periodSeconds: 10
+          livenessProbe:
+            {{- toYaml $probe | nindent 12 }}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          {{- end }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            {{- if $svc.config }}
+            - { name: config, mountPath: /config, readOnly: true }
+            {{- end }}
+            {{- if and $svc.persistence $svc.persistence.enabled }}
+            - { name: data, mountPath: {{ $svc.persistence.mountPath }} }
+            {{- end }}
+            {{- if $svc.secretFiles }}
+            - { name: secret-files, mountPath: /run/secrets/mcp, readOnly: true }
+            {{- end }}
+            {{- if $svc.keyFiles }}
+            - { name: key-files, mountPath: /run/keys, readOnly: true }
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+        {{- if $svc.config }}
+        - name: config
+          configMap: { name: {{ $root.Release.Name }}-{{ $name }} }
+        {{- end }}
+        {{- if and $svc.persistence $svc.persistence.enabled }}
+        - name: data
+          persistentVolumeClaim: { claimName: {{ $root.Release.Name }}-{{ $name }} }
+        {{- end }}
+        {{- if $svc.secretFiles }}
+        - name: secret-files
+          secret:
+            secretName: {{ include "ceg.secretName" $root }}
+            defaultMode: 0440
+            items:
+              {{- range $key, $_ := $svc.secretFiles }}
+              - { key: {{ $key }}, path: {{ $key }} }
+              {{- end }}
+        {{- end }}
+        {{- if $svc.keyFiles }}
+        - name: key-files
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: key-secret
+          secret:
+            secretName: {{ required "keys.existingSecret is required (see infro/README.md)" $root.Values.keys.existingSecret }}
+            defaultMode: 0440
+            items:
+              {{- range $key, $_ := $svc.keyFiles }}
+              - { key: {{ $key }}, path: {{ $key }} }
+              {{- end }}
+        {{- end }}
+{{- if $svc.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $root.Release.Name }}-{{ $name }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" $root | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+spec:
+  selector:
+    {{- include "ceg.selector" (dict "root" $root "name" $name) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $svc.port }}
+      targetPort: http
+{{- end }}
+{{- if gt (int (default $root.Values.defaults.replicas $svc.replicas)) 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $root.Release.Name }}-{{ $name }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" $root | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "ceg.selector" (dict "root" $root "name" $name) | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- end }}

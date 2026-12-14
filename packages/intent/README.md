@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # ceg-intent
 
 **Transaction intent verifier** for wallets, agents and co-signers. Check that a transaction or EIP-712 signature does what the user asked before anyone signs it. It is product H2 of ChainEvidence Guard.

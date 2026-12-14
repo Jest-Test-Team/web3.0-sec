@@ -1,0 +1,8 @@
+{
+  "trusted_keys": [],
+  "pcrs": {},
+  "measurements": {},
+  "allow_unlisted": true,
+  "require_tpm": false,
+  "require_safe_clock": false
+}

@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # Custody resilience benchmark (N3)
 
 Fault scenarios for [`custody-chaos`](../../go/custody-chaos) and the published results. Each
@@ -55,7 +57,8 @@ kubectl -n custody-chaos logs -f job/custody-chaos        # the report is printe
 ```
 
 Add your own scenarios to `k8s/scenarios/` (shipped as a ConfigMap and mounted at `/custom`). The
-scenario format is described in the [custody-chaos README](../../go/custody-chaos/README.md).
+scenario format is described in the [custody-chaos README](../../go/custody-chaos/README.md). The self-hosted `infro/`
+stack also runs this suite as a weekly CronJob.
 
 In CI, `go test ./scenario/` in `go/custody-chaos` runs every simulated scenario here and fails if
 a safe scenario breaks an invariant or a negative control goes undetected.

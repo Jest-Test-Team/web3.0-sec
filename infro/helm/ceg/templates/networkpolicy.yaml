@@ -1,0 +1,113 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $root := . }}
+# Default: no pod of this release accepts traffic unless a policy below allows it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-default-deny
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Ingress{{ if .Values.networkPolicy.restrictEgress }}, Egress{{ end }}]
+  {{- if .Values.networkPolicy.restrictEgress }}
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ .Release.Name }}
+  {{- end }}
+{{- if .Values.gateway.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-gateway
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "ceg.selector" (dict "root" . "name" "gateway") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{ port: 8080 }]
+      {{- with .Values.networkPolicy.gatewayFrom }}
+      from:
+        {{- range . }}
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ . }} }
+        {{- end }}
+      {{- end }}
+{{- end }}
+{{- range $name, $svc := .Values.services }}
+{{- if and $svc.enabled $svc.port }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $root.Release.Name }}-{{ $name }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" $root | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "ceg.selector" (dict "root" $root "name" $name) | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{ port: {{ $svc.port }} }]
+      from:
+        {{- range $from := $svc.allowFrom }}
+        - podSelector:
+            matchLabels:
+              {{- include "ceg.selector" (dict "root" $root "name" $from) | nindent 14 }}
+        {{- end }}
+        {{- if eq $name "intel-api" }}
+        {{- range $cj, $job := $root.Values.cronJobs }}
+        {{- if and $job.enabled $job.intelClient }}
+        - podSelector:
+            matchLabels:
+              {{- include "ceg.selector" (dict "root" $root "name" $cj) | nindent 14 }}
+        {{- end }}
+        {{- end }}
+        {{- end }}
+{{- end }}
+{{- end }}
+{{- if .Values.postgres.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-postgres
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "ceg.selector" (dict "root" . "name" "postgres") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{ port: 5432 }]
+      from:
+        {{- range $name, $svc := .Values.services }}
+        {{- if and $svc.enabled $svc.database }}
+        - podSelector:
+            matchLabels:
+              {{- include "ceg.selector" (dict "root" $root "name" $name) | nindent 14 }}
+        {{- end }}
+        {{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,6 @@
+# Example lockfile: the URL and checksum are placeholders, not a real Soldeer artifact.
+[[dependencies]]
+name = "forge-std"
+version = "1.9.4"
+url = "https://soldeer.example/forge-std/1_9_4.zip"
+checksum = "0000000000000000000000000000000000000000000000000000000000000000"

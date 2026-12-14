@@ -1,0 +1,30 @@
+{
+  "id": "cryptoIntelScreenExample",
+  "name": "Crypto Intel: screen addresses (mock)",
+  "nodes": [
+    { "parameters": {}, "id": "a1", "name": "Start", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [0, 0] },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { chain: 'ethereum', address: '0x8e301e91e25068d91864f743fe650695b64133ca' } },\n  { json: { chain: 'ethereum', address: '0xe18537dde53124d77dc9311a7dead4a12a7d8480' } },\n  { json: { chain: 'ethereum', address: '0x73e54a3494d620885893b2a933153db6f032c85c' } }\n];"
+      },
+      "id": "a2", "name": "Addresses", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "provider": "mock",
+        "resource": "address",
+        "operation": "screen",
+        "chain": "={{ $json.chain }}",
+        "address": "={{ $json.address }}",
+        "screenOptions": { "reviewLevel": "medium", "blockLevel": "severe" },
+        "options": { "budget": 100, "includeUsage": true }
+      },
+      "id": "a3", "name": "Screen", "type": "n8n-nodes-crypto-intel.cryptoIntel", "typeVersion": 1, "position": [440, 0]
+    }
+  ],
+  "connections": {
+    "Start": { "main": [[{ "node": "Addresses", "type": "main", "index": 0 }]] },
+    "Addresses": { "main": [[{ "node": "Screen", "type": "main", "index": 0 }]] }
+  },
+  "settings": {}
+}

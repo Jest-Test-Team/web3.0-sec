@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # Cypress tests — ChainEvidence Guard
 
 End-to-end UI tests for ChainEvidence Guard web surfaces, complementary to

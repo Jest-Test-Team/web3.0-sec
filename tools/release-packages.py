@@ -36,6 +36,9 @@ CRATES = {
     "ceg-evidence-verifier": {"ceg-jcs", "ceg-signing", "ceg-evidence", "ceg-types"},
     "ceg-intent": {"ceg-jcs", "ceg-signing"},
     "ceg-policy": {"ceg-jcs", "ceg-signing"},
+    "ceg-forensic": set(),
+    "ceg-supply-chain": set(),
+    "ceg-attest": set(),
 }
 NPM_REGISTRY = "https://registry.npmjs.org"
 
@@ -80,7 +83,7 @@ def check_npm_files(archive, package, name):
             need(member.isfile() and len(path.parts) >= 2 and path.parts[0] == "package"
                  and not {"..", "security-test", "node_modules"}.intersection(path.parts)
                  and (path.parts[1] in {"dist", "examples"} or member.name in {
-                     "package/package.json", "package/README.md", "package/LICENSE",
+                     "package/package.json", "package/README.md", "package/README.zh-TW.md", "package/LICENSE",
                  }) and member.name not in files, f"{name}: unexpected tar entry {member.name}")
             files.add(member.name)
         need({"package/package.json", "package/LICENSE", "package/README.md"} <= files,
@@ -96,16 +99,18 @@ def check_npm_files(archive, package, name):
 
 
 def scope_npm_docs(stage, manifest):
-    readme = stage / "README.md"
-    text = readme.read_text()
     names = "|".join(re.escape(name) for name in NPM.values())
-    text = re.sub(rf'(from ["\'])({names})(?=["\'/])', lambda match: match[1] + scoped(match[2]), text)
-    text = re.sub(rf"(npm (?:install|i) )({names})(?![\w-])",
-                  lambda match: match[1] + scoped(match[2]), text)
-    for binary in manifest.get("bin", {}):
-        text = re.sub(rf"(npx(?: -y)? )({re.escape(binary)})(?![\w-])",
-                      rf"\1--package={manifest['name']} \2", text)
-    readme.write_text(text)
+    for readme in (stage / "README.md", stage / "README.zh-TW.md"):
+        if not readme.is_file():
+            continue
+        text = readme.read_text()
+        text = re.sub(rf'(from ["\'])({names})(?=["\'/])', lambda match: match[1] + scoped(match[2]), text)
+        text = re.sub(rf"(npm (?:install|i) )({names})(?![\w-])",
+                      lambda match: match[1] + scoped(match[2]), text)
+        for binary in manifest.get("bin", {}):
+            text = re.sub(rf"(npx(?: -y)? )({re.escape(binary)})(?![\w-])",
+                          rf"\1--package={manifest['name']} \2", text)
+        readme.write_text(text)
 
     desktop = stage / "examples" / "claude-desktop.json"
     if desktop.is_file():

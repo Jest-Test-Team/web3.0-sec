@@ -1,3 +1,5 @@
+**English** | [繁體中文](architecture.zh-TW.md)
+
 # Architecture
 
 ## One core, many bindings
@@ -28,5 +30,6 @@ their `.wasm` next to the code so `go get` works; CI rebuilds and diffs them.
 verifies vendored hosts and embedded modules. CI fails on any drift.
 
 ## Products and the integrated stack
-Every product is independently buildable and publishable. ChainEvidence Guard (`ceg` CLI,
-`services/intelligence-gateway`, `deploy/`) wires the same packages together; it never forks them.
+Every product is independently buildable and publishable. ChainEvidence Guard (the `ceg` CLI in `go/ceg`, and the
+self-hosted platform in `infro/` with its single Caddy gateway) wires the same packages together; it never forks them.
+See [`infro/README.md`](../infro/README.md).

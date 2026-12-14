@@ -3,8 +3,8 @@ module github.com/Jest-Test-Team/web3.0-sec/go/travelrule-fuzzer
 go 1.25.0
 
 require (
-	github.com/Jest-Test-Team/web3.0-sec/go/travelrule v0.1.1
-	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.1
+	github.com/Jest-Test-Team/web3.0-sec/go/travelrule v0.1.2
+	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.2
 )
 
 require (

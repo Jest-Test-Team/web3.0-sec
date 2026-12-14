@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # ceg-intent: Transaction Intent Verifier
 
 `ceg-intent` checks that what a wallet is about to sign is what the user meant. It is product H2 of ChainEvidence Guard.

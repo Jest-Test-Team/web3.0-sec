@@ -1,3 +1,5 @@
+**English** | [繁體中文](n2-invest-eval.zh-TW.md)
+
 # N2 crypto-invest-eval: distribution and listing checklist
 
 This document tracks every channel N2 ships through. Nothing is published until the maintainer approves each first release. The release workflow is `.github/workflows/release-invest-eval.yml`. It defaults to a dry run and uses OIDC trusted publishing with provenance, so no tokens are stored.

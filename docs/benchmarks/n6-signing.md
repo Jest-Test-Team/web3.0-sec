@@ -1,3 +1,5 @@
+**English** | [繁體中文](n6-signing.zh-TW.md)
+
 # N6 signing benchmarks
 
 These numbers cover every algorithm in the `ceg-signing` registry. All signatures use the same domain-separated preimage (`"CEG-SIG-v1" 0 context 0 SHA-256(payload)`) over a 1 KiB payload.

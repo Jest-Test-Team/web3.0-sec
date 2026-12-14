@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # crypto-invest-eval
 
 **A benchmark for AI agents that investigate blockchain activity.** This crate is the core of ChainEvidence Guard product N2. Its main pieces are:

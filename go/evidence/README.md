@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # go/evidence
 
 Go bindings for the ChainEvidence Guard **Verifiable Evidence Engine** (N1). The package lets you build, sign, add custody events to, verify and export `ceg-evidence/1` bundles.

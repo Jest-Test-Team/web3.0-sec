@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # ceg-payment-firewall
 
 A client and MCP payment proxy for the [Agent Payment Firewall](../../services/payment-gateway). It

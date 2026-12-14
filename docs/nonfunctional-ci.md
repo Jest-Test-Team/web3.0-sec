@@ -1,3 +1,5 @@
+**English** | [繁體中文](nonfunctional-ci.zh-TW.md)
+
 # Non-functional CI
 
 The non-functional workflow runs on GitHub-hosted Ubuntu from the default branch every Monday at 03:27 UTC and by manual dispatch on that branch. The job has a 15-minute timeout. It publishes the commit SHA, platform, Rust, Cargo and Go versions, and the median of three samples per configuration in the job summary. Raw samples appear in the step log. Command errors, unexpected decisions, invalid verification or audit results, and missing measurements fail the job. Timing and allocation figures are report-only while collecting the initial baseline.

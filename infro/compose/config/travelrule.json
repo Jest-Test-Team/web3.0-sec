@@ -1,0 +1,5 @@
+{
+  "listen": "0.0.0.0:8088",
+  "audit": { "path": "/data/travelrule-audit.jsonl", "actor": "travelrule-service" },
+  "tokens_env": "CEG_TRAVELRULE_TOKENS"
+}

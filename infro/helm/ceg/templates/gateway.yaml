@@ -1,0 +1,200 @@
+{{- if .Values.gateway.enabled }}
+{{- $root := . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-gateway
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" . | nindent 4 }}
+    app.kubernetes.io/name: gateway
+data:
+  Caddyfile: |
+    {
+      admin off
+      auto_https off
+      servers {
+        timeouts {
+          read_header 10s
+          idle 2m
+        }
+      }
+    }
+    :8080 {
+      header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        -Server
+      }
+      request_body {
+        max_size 4MB
+      }
+      log {
+        output stdout
+        format json
+      }
+      handle /healthz {
+        respond "ok" 200
+      }
+      {{- range $name, $svc := .Values.services }}
+      {{- if and $svc.enabled $svc.route }}
+      {{- if $svc.routeRewrite }}
+      handle {{ $svc.route }} {
+        rewrite * {{ $svc.routeRewrite }}
+        reverse_proxy {{ $root.Release.Name }}-{{ $name }}:{{ $svc.port }}
+      }
+      {{- else }}
+      handle_path {{ $svc.route }}/* {
+        reverse_proxy {{ $root.Release.Name }}-{{ $name }}:{{ $svc.port }}
+      }
+      {{- end }}
+      {{- end }}
+      {{- end }}
+      handle {
+        respond "not found" 404
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-gateway
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" . | nindent 4 }}
+    app.kubernetes.io/name: gateway
+spec:
+  replicas: {{ .Values.gateway.replicas }}
+  selector:
+    matchLabels:
+      {{- include "ceg.selector" (dict "root" . "name" "gateway") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ceg.podLabels" . | nindent 8 }}
+        {{- include "ceg.selector" (dict "root" . "name" "gateway") | nindent 8 }}
+      annotations:
+        checksum/routes: {{ toJson .Values.services | sha256sum | trunc 16 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "ceg.selector" (dict "root" . "name" "gateway") | nindent 14 }}
+      containers:
+        - name: caddy
+          image: {{ .Values.gateway.image }}
+          imagePullPolicy: {{ .Values.global.pullPolicy }}
+          args: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+          env:
+            - { name: XDG_DATA_HOME, value: /data }
+            - { name: XDG_CONFIG_HOME, value: /config }
+          ports:
+            - { name: http, containerPort: 8080 }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            # The caddy binary carries the cap_net_bind_service file capability; exec fails
+            # unless it stays in the bounding set (allowed by the "restricted" profile).
+            capabilities:
+              drop: [ALL]
+              add: [NET_BIND_SERVICE]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            {{- toYaml .Values.gateway.resources | nindent 12 }}
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          volumeMounts:
+            - { name: caddyfile, mountPath: /etc/caddy, readOnly: true }
+            - { name: data, mountPath: /data }
+            - { name: config, mountPath: /config }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: caddyfile
+          configMap: { name: {{ .Release.Name }}-gateway }
+        - { name: data, emptyDir: { sizeLimit: 16Mi } }
+        - { name: config, emptyDir: { sizeLimit: 16Mi } }
+        - { name: tmp, emptyDir: { sizeLimit: 16Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-gateway
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" . | nindent 4 }}
+    app.kubernetes.io/name: gateway
+  {{- with .Values.gateway.service.annotations }}
+  annotations: {{ toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.gateway.service.type }}
+  selector:
+    {{- include "ceg.selector" (dict "root" . "name" "gateway") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.gateway.service.port }}
+      targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Release.Name }}-gateway
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "ceg.selector" (dict "root" . "name" "gateway") | nindent 6 }}
+{{- if .Values.gateway.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-gateway
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" . | nindent 4 }}
+  {{- with .Values.gateway.ingress.annotations }}
+  annotations: {{ toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.gateway.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- if .Values.gateway.ingress.tlsSecret }}
+  tls:
+    - hosts: [{{ .Values.gateway.ingress.host | quote }}]
+      secretName: {{ .Values.gateway.ingress.tlsSecret }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.gateway.ingress.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}-gateway
+                port: { name: http }
+{{- end }}
+{{- end }}

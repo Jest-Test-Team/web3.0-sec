@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # Agent Payment Firewall (H1)
 
 A payment gateway that sits between an AI agent and its money. When an agent hits an
@@ -103,7 +105,7 @@ Unknown constraints fail evaluation, as AP2 requires. `payment.reference` and
 See [`examples/gateway.json`](examples/gateway.json) (local key, memory store) and
 [`examples/gateway-postgres-hsm.json`](examples/gateway-postgres-hsm.json) (SoftHSM signer, Postgres,
 mandatory mandates). Secrets are only referenced by environment variable (`key_env`, `pin_env`,
-`dsn_env`, `tokens_env`) or by 0600 files.
+`dsn_env`, `tokens_env`) or by 0600 files. When self-hosted, `infro/` installs the keys into `/run/keys` with mode 0400.
 
 ## When dependencies fail
 

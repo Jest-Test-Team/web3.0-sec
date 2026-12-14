@@ -3,8 +3,8 @@ module github.com/Jest-Test-Team/web3.0-sec/services/temporal-intel
 go 1.25.0
 
 require (
-	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.1
-	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.1
+	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.2
+	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.2
 	github.com/jackc/pgx/v5 v5.13.0
 )
 

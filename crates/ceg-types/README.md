@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # ceg-types
 
 Shared data types for ChainEvidence Guard. These Rust types are the source of truth for the JSON

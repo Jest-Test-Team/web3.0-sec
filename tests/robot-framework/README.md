@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # Robot Framework tests — ChainEvidence Guard
 
 Acceptance-style keyword-driven tests for ChainEvidence Guard products

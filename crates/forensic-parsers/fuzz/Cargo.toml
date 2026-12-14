@@ -1,0 +1,40 @@
+# cargo-fuzz targets (nightly): cargo +nightly fuzz run evm_tx -- -max_total_time=300
+[package]
+name = "ceg-forensic-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+ceg-forensic = { path = "..", default-features = false }
+
+# Not part of the main workspace.
+[workspace]
+
+[[bin]]
+name = "rlp"
+path = "fuzz_targets/rlp.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "evm_tx"
+path = "fuzz_targets/evm_tx.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "abi"
+path = "fuzz_targets/abi.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "btc_tx"
+path = "fuzz_targets/btc_tx.rs"
+test = false
+doc = false

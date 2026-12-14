@@ -69,7 +69,11 @@ pub struct Signature {
 
 impl Signature {
     pub fn canonical(&self) -> String {
-        format!("{}({})", self.name.as_deref().unwrap_or(""), self.params.iter().map(Ty::canonical).collect::<Vec<_>>().join(","))
+        format!(
+            "{}({})",
+            self.name.as_deref().unwrap_or(""),
+            self.params.iter().map(Ty::canonical).collect::<Vec<_>>().join(",")
+        )
     }
     pub fn selector(&self) -> [u8; 4] {
         let h = keccak256(self.canonical().as_bytes());
@@ -220,7 +224,7 @@ struct Dec<'a> {
     l: &'a Limits,
     warnings: Vec<Value>,
     max_end: usize,
-    work: usize, // values decoded: offsets may alias, so bound the total, not just each array
+    work: usize,  // values decoded: offsets may alias, so bound the total, not just each array
     shift: usize, // bytes before `data` in the original input (selector), for error offsets
 }
 
@@ -250,12 +254,19 @@ impl Dec<'_> {
         }
         let mut head = base;
         let mut out = Vec::with_capacity(ts.len().min(256));
-        let head_size: usize = ts.iter().try_fold(0usize, |a, t| a.checked_add(t.head()?)).ok_or_else(|| self.e("OFFSET_OVERFLOW", base, "head too large"))?;
+        let head_size: usize = ts
+            .iter()
+            .try_fold(0usize, |a, t| a.checked_add(t.head()?))
+            .ok_or_else(|| self.e("OFFSET_OVERFLOW", base, "head too large"))?;
         for t in ts {
             if t.dynamic() {
                 let off = self.usize_word(head, "offset")?;
                 if off < head_size {
-                    return Err(self.e("OFFSET_INTO_HEAD", head, format!("offset {off} points into the head ({head_size} bytes)")));
+                    return Err(self.e(
+                        "OFFSET_INTO_HEAD",
+                        head,
+                        format!("offset {off} points into the head ({head_size} bytes)"),
+                    ));
                 }
                 if off % 32 != 0 {
                     self.warnings.push(json!({"code": "UNALIGNED_OFFSET", "offset": head + self.shift}));
@@ -337,7 +348,9 @@ impl Dec<'_> {
                 let len = self.usize_word(at, "length")?;
                 let start = at + 32;
                 let shift = self.shift;
-                let body = self.data.get(start..start.saturating_add(len)).ok_or_else(|| ParseError::new("LENGTH_OUT_OF_RANGE", at + shift, format!("length {len} runs past the data")))?;
+                let body = self.data.get(start..start.saturating_add(len)).ok_or_else(|| {
+                    ParseError::new("LENGTH_OUT_OF_RANGE", at + shift, format!("length {len} runs past the data"))
+                })?;
                 let body = body.to_vec();
                 let padded = len.div_ceil(32) * 32;
                 let pad = self.data.get(start + len..start + padded).unwrap_or_default();
@@ -366,7 +379,11 @@ impl Dec<'_> {
                 let len = self.usize_word(at, "array length")?;
                 let min = inner.head().unwrap_or(32).max(1);
                 if len > self.l.max_items || len.saturating_mul(min) > self.data.len().saturating_sub(at + 32) {
-                    return Err(self.e("LENGTH_OUT_OF_RANGE", at, format!("array length {len} cannot fit in the data")));
+                    return Err(self.e(
+                        "LENGTH_OUT_OF_RANGE",
+                        at,
+                        format!("array length {len} cannot fit in the data"),
+                    ));
                 }
                 let ts = vec![(**inner).clone(); len];
                 Ok(Value::Array(self.tuple(&ts, at + 32, depth)?))
@@ -389,10 +406,15 @@ pub fn decode(sig: &str, calldata: &[u8], l: &Limits) -> Result<Value> {
     check_input(calldata, l)?;
     let s = parse_signature(sig)?;
     let (args, shift) = if s.name.is_some() {
-        let sel = calldata.get(..4).ok_or_else(|| ParseError::new("TRUNCATED", 0, "calldata shorter than a selector"))?;
+        let sel =
+            calldata.get(..4).ok_or_else(|| ParseError::new("TRUNCATED", 0, "calldata shorter than a selector"))?;
         let want = s.selector();
         if sel != want {
-            return Err(ParseError::new("SELECTOR_MISMATCH", 0, format!("calldata selector {} but {} is {}", hex0x(sel), s.canonical(), hex0x(&want))));
+            return Err(ParseError::new(
+                "SELECTOR_MISMATCH",
+                0,
+                format!("calldata selector {} but {} is {}", hex0x(sel), s.canonical(), hex0x(&want)),
+            ));
         }
         (calldata.get(4..).unwrap_or_default(), 4)
     } else {
@@ -406,7 +428,8 @@ pub fn decode(sig: &str, calldata: &[u8], l: &Limits) -> Result<Value> {
             d.warnings.push(json!({"code": "TRAILING_DATA", "offset": d.max_end + shift, "bytes": extra.len(), "message": "non-zero bytes after the arguments (ignored by contracts, may hide data)"}));
         }
     }
-    let args: Vec<Value> = s.params.iter().zip(values).map(|(t, v)| json!({"type": t.canonical(), "value": v})).collect();
+    let args: Vec<Value> =
+        s.params.iter().zip(values).map(|(t, v)| json!({"type": t.canonical(), "value": v})).collect();
     Ok(json!({
         "type": "abi",
         "function": s.canonical(),
@@ -448,8 +471,8 @@ mod tests {
         let mut h = String::new();
         h += &w(0x60); // string at 96
         h += &w(0xa0); // array at 160
-        h += &w(0x120); // tuple at 288
-        h += &w(3) ;
+        h += &w(0x100); // tuple at 256
+        h += &w(3);
         h += &format!("{:0<64}", hex::encode("abc"));
         h += &w(2);
         h += &w(7);
@@ -470,10 +493,16 @@ mod tests {
         let dirty = cd(&format!("a9059cbb{}{}", "ff".repeat(12) + &"11".repeat(20), w(1)));
         assert_eq!(decode("transfer(address,uint256)", &dirty, &l).err().map(|e| e.code), Some("DIRTY_PADDING".into()));
         let wrong = cd(&format!("deadbeef{}{}", w(0), w(0)));
-        assert_eq!(decode("transfer(address,uint256)", &wrong, &l).err().map(|e| e.code), Some("SELECTOR_MISMATCH".into()));
+        assert_eq!(
+            decode("transfer(address,uint256)", &wrong, &l).err().map(|e| e.code),
+            Some("SELECTOR_MISMATCH".into())
+        );
         assert_eq!(decode("(bool)", &cd(&w(2)), &l).err().map(|e| e.code), Some("DIRTY_PADDING".into()));
         assert_eq!(decode("(uint8)", &cd(&w(256)), &l).err().map(|e| e.code), Some("DIRTY_PADDING".into()));
-        assert_eq!(decode("(int8)", &cd(&"ff".repeat(32)), &l).ok().map(|v| v["args"][0]["value"].clone()), Some(json!("-1")));
+        assert_eq!(
+            decode("(int8)", &cd(&"ff".repeat(32)), &l).ok().map(|v| v["args"][0]["value"].clone()),
+            Some(json!("-1"))
+        );
         assert_eq!(decode("(bytes)", &cd(&w(0x1000)), &l).err().map(|e| e.code), Some("OFFSET_OUT_OF_RANGE".into()));
         assert_eq!(decode("(bytes)", &cd(&w(0)), &l).err().map(|e| e.code), Some("OFFSET_INTO_HEAD".into()));
         let huge = format!("{}{}", w(0x20), "ff".repeat(32));

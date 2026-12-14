@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # n8n-nodes-crypto-invest-eval
 
 This is an [n8n](https://n8n.io) community node for **crypto-invest-eval**, a benchmark that checks whether AI agents investigate blockchain activity **correctly and safely**. Use it to evaluate an AI Agent workflow:

@@ -1,3 +1,5 @@
+**English** | [繁體中文](package-release.zh-TW.md)
+
 # Release npm packages, Rust crates and Go modules
 
 Use **Release packages** (`.github/workflows/release-packages.yml`) on `main` in `Jest-Test-Team/web3.0-sec`. The workflow handles one channel per dispatch. Pushes and tags do not trigger it. Each publish job needs a successful preflight at the same commit and approval in its GitHub environment.
@@ -5,7 +7,7 @@ Use **Release packages** (`.github/workflows/release-packages.yml`) on `main` in
 ## Dispatch
 
 1. Commit and merge the intended release source. For npm, set the six source package versions to the release version and update the `workspace:^` requirements in the two MCP manifests. Regenerate `pnpm-lock.yaml` with pnpm 9.10.0 and review it. For Rust, set the workspace version and the version on each reviewed local crate dependency, including the workspace’s `ceg-types` dependency. Regenerate and review `Cargo.lock`. For Go, set the version on each repository-local dependency in the selected `go.mod` files and update the matching versions in `go.work`. Keep published `go.mod` files free of workspace-only replacements and exclusions. None of these steps changes what the existing N2 publisher targets.
-2. Dispatch the workflow. It releases the commit GitHub resolved for the dispatched ref (`github.sha`), and every job of the run fetches and verifies that same commit, so there is no commit input. Run each requested channel separately, first with `publish=false`. Replace `npm` with `rust` or `go` and use the version actually recorded in the manifests (currently `0.1.1`). A dry run (`publish=false`) may be dispatched from another branch to test changes. `publish=true` is accepted only on `main`.
+2. Dispatch the workflow. It releases the commit GitHub resolved for the dispatched ref (`github.sha`), and every job of the run fetches and verifies that same commit, so there is no commit input. Run each requested channel separately, first with `publish=false`. Replace `npm` with `rust` or `go` and use the version actually recorded in the manifests (currently `0.1.2`). A dry run (`publish=false`) may be dispatched from another branch to test changes. `publish=true` is accepted only on `main`.
 
    ```sh
    gh workflow run release-packages.yml -R Jest-Test-Team/web3.0-sec --ref main \

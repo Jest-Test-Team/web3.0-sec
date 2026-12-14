@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # OCSF integration
 
 The [SIEM connector](../../agents/siem-connector) emits each alert as an OCSF **Detection

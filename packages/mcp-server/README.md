@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # crypto-intel-mcp
 
 A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for blockchain intelligence. AI agents can ask about an address's **risk, labels, sanctions status, fund flow and behaviour** without getting a way to move funds. Every call passes three checks:
@@ -26,6 +28,8 @@ claude mcp add crypto-intel -- npx -y crypto-intel-mcp
 ```
 
 Then ask, for example: *"Screen 0x8e301e91e25068d91864f743fe650695b64133ca on ethereum and explain the risk."*
+
+It also runs from this repository's `ceg` CLI: `ceg mcp intel …` starts the published `@jef-ai/crypto-intel-mcp` with your arguments.
 
 ## Tools
 
@@ -78,7 +82,7 @@ echo '{"<sha256>": "analyst"}' > tokens.json
 crypto-intel-mcp --http 8787 --tokens tokens.json --policy policy.json --audit audit.jsonl
 ```
 
-HTTP mode always requires bearer tokens, and only their SHA-256 hashes are stored. Each token maps to a principal, and policy rules apply per principal. The server binds to `127.0.0.1` unless you pass `--host`, rejects cross-origin browser requests unless the origin is listed with `--origin` (DNS-rebinding protection), and caps request bodies at 1 MiB. Put TLS in front of it with a reverse proxy.
+HTTP mode always requires bearer tokens, and only their SHA-256 hashes are stored. Each token maps to a principal, and policy rules apply per principal. The server binds to `127.0.0.1` unless you pass `--host`, rejects cross-origin browser requests unless the origin is listed with `--origin` (DNS-rebinding protection), and caps request bodies at 1 MiB. Put TLS in front of it with a reverse proxy (the `infro/` gateway does this).
 
 ## Audit log
 

@@ -1,0 +1,15 @@
+{
+  "vulns": [
+    {
+      "id": "EXAMPLE-2026-0001",
+      "summary": "Illustrative advisory for the example only (not a real vulnerability record)",
+      "database_specific": { "severity": "HIGH" },
+      "affected": [
+        {
+          "package": { "ecosystem": "npm", "name": "@openzeppelin/contracts" },
+          "ranges": [{ "type": "SEMVER", "events": [{ "introduced": "4.0.0" }, { "fixed": "4.9.3" }] }]
+        }
+      ]
+    }
+  ]
+}

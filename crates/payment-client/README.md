@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # ceg-payment-client
 
 A blocking Rust client for the [Agent Payment Firewall](../../services/payment-gateway). It lets AI

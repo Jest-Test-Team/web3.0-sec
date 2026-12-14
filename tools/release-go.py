@@ -16,7 +16,10 @@ PROXY = "https://proxy.golang.org"
 MODULES = (
     "go/cegtypes", "go/wasmhost", "go/intel-sdk", "go/evidence", "go/intent",
     "go/signing", "go/travelrule", "go/invest-eval", "go/invest-eval/anthropic",
-    "go/intel-collector", "agents/siem-connector", "services/payment-gateway", "go/custody-chaos", "go/ceg",
+    "go/intel-collector", "agents/siem-connector", "services/payment-gateway", "go/custody-chaos",
+    "go/forensic", "go/supplychain", "services/temporal-intel", "go/risk-diff", "go/timeline",
+    "services/stablecoin-risk", "agents/crosschain-monitor", "go/travelrule-fuzzer",
+    "agents/runtime-attestation", "go/ceg",
 )
 
 

@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # Appium tests — ChainEvidence Guard
 
 Mobile-app tests for ChainEvidence Guard mobile surfaces (wallet runtime

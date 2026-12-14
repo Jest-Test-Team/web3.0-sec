@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # travelrule: Travel Rule Policy Engine for Go
 
 This is the Go SDK, HTTP decision service and CLI for the ChainEvidence Guard Travel Rule Policy Engine (H8). The rules run in the Rust core (`crates/policy-engine`), which is compiled to WASM, embedded, and run through wazero. That means one implementation, no cgo, and byte-identical decisions across Rust, Go and the service.

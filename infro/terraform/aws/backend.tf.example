@@ -1,0 +1,12 @@
+# Copy to backend.tf and fill in. The bucket should have versioning, default KMS encryption and
+# public access blocked; the state holds secrets.
+terraform {
+  backend "s3" {
+    bucket       = "my-org-terraform-state"
+    key          = "ceg/aws/terraform.tfstate"
+    region       = "eu-west-1"
+    encrypt      = true
+    kms_key_id   = "alias/terraform-state"
+    use_lockfile = true
+  }
+}

@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # ceg-signing (npm): post-quantum-ready signing
 
 This package provides crypto-agile signatures for evidence, audit logs, software releases and agent binaries:

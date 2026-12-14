@@ -5,3 +5,6 @@ eval go/invest-eval/invest-eval.wasm
 intent go/intent/intent.wasm
 policy go/travelrule/travelrule.wasm
 signing go/signing/signing.wasm
+forensic go/forensic/forensic.wasm
+supplychain go/supplychain/supplychain.wasm
+attest agents/runtime-attestation/attest/attest.wasm

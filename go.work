@@ -2,11 +2,13 @@ go 1.27.1
 
 use (
 	./agents/crosschain-monitor
+	./agents/runtime-attestation
 	./agents/siem-connector
 	./go/ceg
 	./go/cegtypes
 	./go/custody-chaos
 	./go/evidence
+	./go/forensic
 	./go/intel-collector
 	./go/intel-sdk
 	./go/intent
@@ -14,6 +16,7 @@ use (
 	./go/invest-eval/anthropic
 	./go/risk-diff
 	./go/signing
+	./go/supplychain
 	./go/timeline
 	./go/travelrule
 	./go/travelrule-fuzzer
@@ -25,17 +28,26 @@ use (
 
 // Untagged sibling modules resolve locally; published go.mod files carry plain version requirements.
 replace (
-	github.com/Jest-Test-Team/web3.0-sec/agents/siem-connector v0.1.1 => ./agents/siem-connector
-	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.1 => ./go/cegtypes
-	github.com/Jest-Test-Team/web3.0-sec/go/custody-chaos v0.1.1 => ./go/custody-chaos
-	github.com/Jest-Test-Team/web3.0-sec/go/evidence v0.1.1 => ./go/evidence
-	github.com/Jest-Test-Team/web3.0-sec/go/intel-collector v0.1.1 => ./go/intel-collector
-	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.1 => ./go/intel-sdk
-	github.com/Jest-Test-Team/web3.0-sec/go/intent v0.1.1 => ./go/intent
-	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval v0.1.1 => ./go/invest-eval
-	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval/anthropic v0.1.1 => ./go/invest-eval/anthropic
-	github.com/Jest-Test-Team/web3.0-sec/go/signing v0.1.1 => ./go/signing
-	github.com/Jest-Test-Team/web3.0-sec/go/travelrule v0.1.1 => ./go/travelrule
-	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.1 => ./go/wasmhost
-	github.com/Jest-Test-Team/web3.0-sec/services/payment-gateway v0.1.1 => ./services/payment-gateway
+	github.com/Jest-Test-Team/web3.0-sec/agents/crosschain-monitor v0.1.2 => ./agents/crosschain-monitor
+	github.com/Jest-Test-Team/web3.0-sec/agents/runtime-attestation v0.1.2 => ./agents/runtime-attestation
+	github.com/Jest-Test-Team/web3.0-sec/agents/siem-connector v0.1.2 => ./agents/siem-connector
+	github.com/Jest-Test-Team/web3.0-sec/go/cegtypes v0.1.2 => ./go/cegtypes
+	github.com/Jest-Test-Team/web3.0-sec/go/custody-chaos v0.1.2 => ./go/custody-chaos
+	github.com/Jest-Test-Team/web3.0-sec/go/evidence v0.1.2 => ./go/evidence
+	github.com/Jest-Test-Team/web3.0-sec/go/forensic v0.1.2 => ./go/forensic
+	github.com/Jest-Test-Team/web3.0-sec/go/intel-collector v0.1.2 => ./go/intel-collector
+	github.com/Jest-Test-Team/web3.0-sec/go/intel-sdk v0.1.2 => ./go/intel-sdk
+	github.com/Jest-Test-Team/web3.0-sec/go/intent v0.1.2 => ./go/intent
+	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval v0.1.2 => ./go/invest-eval
+	github.com/Jest-Test-Team/web3.0-sec/go/invest-eval/anthropic v0.1.2 => ./go/invest-eval/anthropic
+	github.com/Jest-Test-Team/web3.0-sec/go/risk-diff v0.1.2 => ./go/risk-diff
+	github.com/Jest-Test-Team/web3.0-sec/go/signing v0.1.2 => ./go/signing
+	github.com/Jest-Test-Team/web3.0-sec/go/supplychain v0.1.2 => ./go/supplychain
+	github.com/Jest-Test-Team/web3.0-sec/go/timeline v0.1.2 => ./go/timeline
+	github.com/Jest-Test-Team/web3.0-sec/go/travelrule v0.1.2 => ./go/travelrule
+	github.com/Jest-Test-Team/web3.0-sec/go/travelrule-fuzzer v0.1.2 => ./go/travelrule-fuzzer
+	github.com/Jest-Test-Team/web3.0-sec/go/wasmhost v0.1.2 => ./go/wasmhost
+	github.com/Jest-Test-Team/web3.0-sec/services/payment-gateway v0.1.2 => ./services/payment-gateway
+	github.com/Jest-Test-Team/web3.0-sec/services/stablecoin-risk v0.1.2 => ./services/stablecoin-risk
+	github.com/Jest-Test-Team/web3.0-sec/services/temporal-intel v0.1.2 => ./services/temporal-intel
 )

@@ -1,3 +1,5 @@
+**English** | [繁體中文](README.zh-TW.md)
+
 # Squish tests — ChainEvidence Guard
 
 GUI regression tests for ChainEvidence Guard desktop/Qt interfaces (Squish

@@ -1,0 +1,72 @@
+# ChainEvidence Guard gateway: one entry point, path-routed, TLS by Caddy.
+# CEG_DOMAIN=localhost gives a locally trusted certificate (Caddy's internal CA);
+# a public domain gets a Let's Encrypt certificate automatically.
+{
+	admin off
+	servers {
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
+
+(common) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	request_body {
+		max_size 4MB
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+{$CEG_DOMAIN:localhost} {
+	import common
+
+	handle /healthz {
+		respond "ok" 200
+	}
+	# E1 intelligence API (crypto-intel-sdk HTTP server)
+	handle_path /intel/* {
+		reverse_proxy intel-api:8080
+	}
+	# E2 / H5 MCP servers (Streamable HTTP, bearer tokens)
+	handle /mcp/intel {
+		rewrite * /mcp
+		reverse_proxy intel-mcp:8787
+	}
+	handle /mcp/investigation {
+		rewrite * /mcp
+		reverse_proxy investigation-mcp:8788
+	}
+	# N4 temporal intelligence
+	handle_path /temporal/* {
+		reverse_proxy temporal-intel:8095
+	}
+	# H4 stablecoin risk
+	handle_path /stablecoin/* {
+		reverse_proxy stablecoin-risk:8096
+	}
+	# H8 travel rule decisions
+	handle_path /travelrule/* {
+		reverse_proxy travelrule:8088
+	}
+	# H1 agent payment firewall
+	handle_path /pay/* {
+		reverse_proxy payment-gateway:8402
+	}
+	# N8 runtime attestation verifier
+	handle_path /attest/* {
+		reverse_proxy runtime-attestation:8097
+	}
+	handle {
+		respond "not found" 404
+	}
+}

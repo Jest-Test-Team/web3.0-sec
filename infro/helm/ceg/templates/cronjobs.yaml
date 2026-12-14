@@ -1,0 +1,58 @@
+{{- $root := . -}}
+{{- range $name, $job := .Values.cronJobs }}
+{{- if $job.enabled }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $root.Release.Name }}-{{ $name }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "ceg.labels" $root | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/component: {{ $job.product | quote }}
+spec:
+  schedule: {{ $job.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            {{- include "ceg.podLabels" $root | nindent 12 }}
+            {{- include "ceg.selector" (dict "root" $root "name" $name) | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: ceg
+              image: {{ include "ceg.image" (dict "root" $root "image" "ceg") }}
+              imagePullPolicy: {{ $root.Values.global.pullPolicy }}
+              args: {{ toJson $job.args }}
+              {{- if $job.intelClient }}
+              env:
+                {{- include "ceg.intelClientEnv" $root | nindent 16 }}
+              {{- end }}
+              securityContext:
+                {{- include "ceg.containerSecurity" . | nindent 16 }}
+              resources:
+                requests: { cpu: 100m, memory: 128Mi }
+                limits: { memory: 512Mi }
+              volumeMounts:
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: tmp
+              emptyDir: { sizeLimit: 256Mi }
+{{- end }}
+{{- end }}

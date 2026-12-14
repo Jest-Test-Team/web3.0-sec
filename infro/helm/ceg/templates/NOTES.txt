@@ -1,0 +1,12 @@
+ChainEvidence Guard {{ .Chart.AppVersion }} is deployed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+Gateway:  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }}-gateway 8080:{{ .Values.gateway.service.port }}
+          curl http://127.0.0.1:8080/healthz
+Routes:   {{- range $name, $svc := .Values.services }}{{ if and $svc.enabled $svc.route }} {{ $svc.route }}{{ end }}{{ end }}
+
+{{- if not .Values.secrets.existingSecret }}
+API keys: kubectl -n {{ .Release.Namespace }} get secret {{ .Release.Name }}-secrets -o jsonpath='{.data.intel-api-key}' | base64 -d
+MCP token (principal "analyst"):
+          kubectl -n {{ .Release.Namespace }} get secret {{ .Release.Name }}-secrets -o jsonpath='{.data.mcp-analyst-token}' | base64 -d
+{{- end }}
+Signing keys come from secret "{{ .Values.keys.existingSecret }}" (infro/scripts/gen-keys.sh).

@@ -143,3 +143,13 @@ func TestEvidenceCLIOffline(t *testing.T) {
 		t.Fatal("malformed bundle must fail verification")
 	}
 }
+
+func TestN8nWorkflowCopyMatchesPackage(t *testing.T) {
+	want, err := os.ReadFile("../../packages/n8n-nodes-crypto-intel/examples/screen-addresses.workflow.json")
+	if err != nil {
+		t.Skip("package example not present:", err)
+	}
+	if !bytes.Equal(want, n8nWorkflow) {
+		t.Fatal("go/ceg/assets/screen-addresses.workflow.json drifted from the package example; copy it again")
+	}
+}

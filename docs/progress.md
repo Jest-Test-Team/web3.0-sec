@@ -1,3 +1,5 @@
+**English** | [繁體中文](progress.zh-TW.md)
+
 # Progress log
 
 Each phase ends with an alignment check against the implementation plan before it is pushed.
@@ -151,3 +153,32 @@ Deviations and notes:
   - `go/ceg/ceg` is still in history.
   - The files listed in Phase 3 that this work did not create are still untouched.
 - Nothing has been published.
+
+## Phase 5 — All 22 products with a CLI, self-hosting, Traditional Chinese docs (2026-12-13) ✅
+
+| Plan item | Status |
+|---|---|
+| The nine products without code: N4, N10, N9, H4, H6, N5 (Go); H7, N7, N8 (Rust core + WASM + Go) | done: each has a library, a standalone CLI, a `ceg` module, examples, tests and a README |
+| N4 Temporal Intelligence Engine | done: bitemporal store (file or Postgres), `as_of` / `known_at` queries, HTTP API used by H5 (`services/temporal-intel`) |
+| N10 On-chain Risk Differential Testing | done: provider disagreements and metamorphic checks, JSON and HTML reports (`go/risk-diff`) |
+| N9 Forensic Timeline Correlator | done: E4, H3, N1, CSV and JSONL sources, clock-skew correction, entity linking, HTML report, N1 sealing (`go/timeline`) |
+| H4 Stablecoin Risk Engine | done: depeg, oracle divergence, reserves, attestation age, supply, issuer controls; CLI and HTTP (`services/stablecoin-risk`) |
+| H6 Cross-chain Risk Monitor | done: lock/mint and burn/release reconciliation, replay, unbacked mint, stuck transfers, `eth_getLogs` watcher (`agents/crosschain-monitor`) |
+| N5 Travel Rule Conformance Fuzzer | done: seeded IVMS101 and transfer mutators, embedded, HTTP and differential targets, reproducible corpus (`go/travelrule-fuzzer`) |
+| N7 Forensic Parser Security | done: bounded RLP, EVM tx (legacy to 7702), ABI and Bitcoin parsers; property tests and cargo-fuzz targets (`crates/forensic-parsers`, `go/forensic`) |
+| H7 Smart Contract Supply Chain Scanner | done: 15 rules over Foundry, git submodules, npm and Soldeer; offline OSV advisories; SARIF (`crates/supply-chain-scanner`, `go/supplychain`) |
+| N8 Wallet Runtime Attestation | done: measurement manifests, TPM 2.0 quotes (go-tpm, tested against swtpm) or software keys, a Rust verifier, a remote nonce/verify service (`agents/runtime-attestation`, `crates/attestation-verifier`) |
+| CLIs for E2, H5 and E3 | done: `ceg mcp intel|investigation` (runs the published npm servers), `ceg n8n install|workflow` |
+| Self-hosting (`infro/`) | done: Dockerfiles, Docker Compose with a Caddy TLS gateway (profiles core, soc, chain, tools), Helm chart, rendered Kubernetes manifests, Terraform module plus roots for any cluster and for AWS (VPC, EKS, RDS, ECR, KMS, Secrets Manager) |
+| README with install, quick start and a CLI reference for every product; Traditional Chinese (`*.zh-TW.md`) version of every document | done; `tools/check-readme-cli.sh` runs every documented command, `tools/check-docs.sh` checks translations and links |
+
+Verification:
+- `cargo test --workspace`, `cargo clippy --all-targets --all-features -D warnings` and `cargo fmt --check` pass. The three new WASM modules build reproducibly, and the six existing ones are unchanged.
+- `go test -race` passes for every new module and for `go/ceg`. The N8 TPM integration test passes against swtpm.
+- Compose: the core, soc and chain profiles come up healthy, and `infro/compose/scripts/smoke.sh` passes 17 checks.
+- Kubernetes: the chart passes `helm lint`, and kubeconform validates 42 of 42 objects for Kubernetes 1.33. Installed through the Terraform `kubernetes` root on a kind cluster under the restricted Pod Security profile, `infro/scripts/k8s-smoke.sh` and both CronJobs pass.
+- Terraform: `fmt` and `validate` pass for both roots. The AWS root was not applied, because it creates billable resources.
+
+Notes:
+- The new Go modules and crates are not released yet. `go/ceg` resolves them through `go.work`, and the next release (0.1.2) must tag them.
+- `n8n-nodes-crypto-intel` is not on npm, so `ceg n8n install` builds it from a checkout.

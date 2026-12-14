@@ -1,0 +1,10 @@
+apiVersion: v2
+name: ceg
+description: ChainEvidence Guard, a self-hosted Web3 security and forensics platform (intelligence API, MCP servers, temporal labels, stablecoin risk, travel rule, payment firewall, runtime attestation, SIEM pipeline, cross-chain monitor and scheduled jobs)
+type: application
+version: 0.1.2
+appVersion: "0.1.2"
+home: https://github.com/Jest-Test-Team/web3.0-sec
+sources: [https://github.com/Jest-Test-Team/web3.0-sec/tree/main/infro]
+keywords: [web3, security, forensics, blockchain, mcp, travel-rule]
+kubeVersion: ">=1.27.0-0"
