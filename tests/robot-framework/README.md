@@ -38,7 +38,10 @@ tests/robot-framework/
 ├── libraries/TravelRuleData.py      # test data: loads go/travelrule/examples, dotted-path overrides
 ├── resources/travelrule.resource    # keywords: build/start/stop service, Decide, assertions
 ├── tests/travelrule/                # one suite per risk area; __init__ starts the shared service
-└── docs/defects.md                 # defects and observations found while testing
+└── docs/
+    ├── test-plan.md                 # scope, risk analysis, approach, exit criteria
+    ├── test-report.md               # results of the 2026-12-15 run, risk coverage, residual risks
+    └── defects.md                   # defects and observations found while testing
 ```
 
 ## Conventions
