@@ -57,6 +57,32 @@ jobs:
             (cd "$d" && go vet ./... && go test -race ./...)
           done
 
+  robot:
+    # H8 acceptance tests over HTTP. Tests tagged known-defect are reported as skipped.
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout cannot fetch SHA-256 repositories (actions/checkout#1843), so check out by hand.
+      - name: checkout (sha256)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "${{ github.server_url }}/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: "**/go.sum"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r tests/robot-framework/requirements.txt
+      - run: make robot
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robot-results
+          path: tests/robot-framework/results/
+
   ts:
     runs-on: ubuntu-latest
     steps:
