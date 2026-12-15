@@ -24,3 +24,7 @@ reports/out/
 
 # built binaries
 /go/ceg/ceg
+
+# robot framework
+tests/robot-framework/results/
+__pycache__/

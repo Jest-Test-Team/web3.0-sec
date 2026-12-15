@@ -1,6 +1,6 @@
 COMPOSE := docker compose -f deploy/compose/dev.yml
 
-.PHONY: test test-rust test-go test-ts codegen codegen-check wasm infra-up infra-down it chaos chaos-lab
+.PHONY: test test-rust test-go test-ts codegen codegen-check wasm infra-up infra-down it chaos chaos-lab robot
 
 test: test-rust test-go test-ts
 
@@ -44,3 +44,7 @@ chaos:
 chaos-lab:
 	docker compose -f benchmark/custody-resilience/compose.yml up --build --exit-code-from custody-chaos; \
 	  rc=$$?; docker compose -f benchmark/custody-resilience/compose.yml down; exit $$rc
+
+# H8 acceptance tests (Robot Framework): pip install -r tests/robot-framework/requirements.txt
+robot:
+	cd tests/robot-framework && robot -d results -x junit.xml --skiponfailure known-defect tests/
